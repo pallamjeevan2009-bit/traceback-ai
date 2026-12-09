@@ -1,0 +1,495 @@
+import { useEffect, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  FolderKanban,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  Users,
+  XCircle,
+} from "lucide-react";
+import { RecoveryTrackerModal } from "../components/RecoveryTrackerModal";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../services/api";
+import type { RecoveryCase, VerificationRecord } from "../types";
+
+type AdminTab =
+  | "analytics"
+  | "users"
+  | "reports"
+  | "matches"
+  | "verifications"
+  | "fraud"
+  | "recovery"
+  | "categories"
+  | "agent_logs";
+
+export function AdminDashboard() {
+  const { user } = useAuth();
+  const [tab, setTab] = useState<AdminTab>("analytics");
+  const [dashboard, setDashboard] = useState<any>(null);
+  const [users, setUsers] = useState<any[]>([]);
+  const [reports, setReports] = useState<{ lost_items: any[]; found_items: any[] }>({
+    lost_items: [],
+    found_items: [],
+  });
+  const [matches, setMatches] = useState<any[]>([]);
+  const [verifications, setVerifications] = useState<VerificationRecord[]>([]);
+  const [fraudAlerts, setFraudAlerts] = useState<any[]>([]);
+  const [recoveries, setRecoveries] = useState<RecoveryCase[]>([]);
+  const [agentLogs, setAgentLogs] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [newCatName, setNewCatName] = useState("");
+  const [activeRecovery, setActiveRecovery] = useState<RecoveryCase | null>(null);
+
+  const loadAll = async () => {
+    const [d, u, rep, m, v, f, rec, logs, cats] = await Promise.all([
+      api.get("/api/admin/dashboard"),
+      api.get("/api/admin/users"),
+      api.get("/api/admin/reports"),
+      api.get("/api/admin/matches"),
+      api.get("/api/verification"),
+      api.get("/api/admin/fraud-alerts"),
+      api.get("/api/recovery"),
+      api.get("/api/admin/agent-logs"),
+      api.get("/api/admin/categories"),
+    ]);
+    setDashboard(d.data);
+    setUsers(u.data);
+    setReports(rep.data);
+    setMatches(m.data);
+    setVerifications(v.data);
+    setFraudAlerts(f.data);
+    setRecoveries(rec.data);
+    setAgentLogs(logs.data);
+    setCategories(cats.data);
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const toggleUserActive = async (id: string) => {
+    await api.put(`/api/admin/users/${id}/toggle-active`);
+    await loadAll();
+  };
+
+  const reviewVerification = async (id: string, decision: "approve" | "reject") => {
+    await api.post(`/api/verification/${id}/review`, {
+      decision,
+      notes: `Reviewed by admin (${decision})`,
+    });
+    await loadAll();
+  };
+
+  const resolveFraud = async (id: string) => {
+    await api.put(`/api/admin/fraud-alerts/${id}`, null, { params: { status_value: "resolved" } });
+    await loadAll();
+  };
+
+  const addCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCatName.trim()) return;
+    await api.post("/api/admin/categories", { name: newCatName.trim() });
+    setNewCatName("");
+    await loadAll();
+  };
+
+  const deleteCategory = async (id: string) => {
+    await api.delete(`/api/admin/categories/${id}`);
+    await loadAll();
+  };
+
+  const kpis = dashboard?.kpis || {};
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-700">Platform Governance</span>
+          <h1 className="text-2xl font-bold text-navy-900">Administrator Console</h1>
+        </div>
+        <button type="button" onClick={loadAll} className="btn-secondary text-xs">
+          Refresh Metrics
+        </button>
+      </div>
+
+      {/* KPI Row */}
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+        {[
+          { label: "Users", val: kpis.total_users ?? 0, icon: Users },
+          { label: "Lost", val: kpis.total_lost_reports ?? 0, icon: FolderKanban },
+          { label: "Found", val: kpis.total_found_reports ?? 0, icon: FolderKanban },
+          { label: "Matches", val: kpis.total_matches ?? 0, icon: Sparkles },
+          { label: "Recovered", val: kpis.total_recovered ?? 0, icon: CheckCircle2 },
+          { label: "Pending Verif.", val: kpis.pending_verifications ?? 0, icon: Activity },
+          { label: "Fraud Alerts", val: kpis.fraud_alerts ?? 0, icon: ShieldAlert },
+          { label: "Recovery Rate", val: `${kpis.recovery_rate ?? 0}%`, icon: CheckCircle2 },
+        ].map((k) => (
+          <div key={k.label} className="card-surface p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>{k.label}</span>
+              <k.icon className="h-3.5 w-3.5 text-blue-600" />
+            </div>
+            <div className="mt-1.5 text-xl font-extrabold text-navy-900">{k.val}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {[
+          { id: "analytics", label: "System Analytics" },
+          { id: "users", label: `Users (${users.length})` },
+          { id: "reports", label: `Reports (${reports.lost_items.length + reports.found_items.length})` },
+          { id: "matches", label: `Matches (${matches.length})` },
+          { id: "verifications", label: `Verifications (${verifications.length})` },
+          { id: "fraud", label: `Fraud Alerts (${fraudAlerts.length})` },
+          { id: "recovery", label: `Recoveries (${recoveries.length})` },
+          { id: "categories", label: `Categories (${categories.length})` },
+          { id: "agent_logs", label: `AI Agent Logs (${agentLogs.length})` },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id as AdminTab)}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
+              tab === t.id
+                ? "bg-navy-900 text-white"
+                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6">
+        {tab === "analytics" && (
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="card-surface p-5">
+                <span className="text-xs font-semibold text-slate-500">AI Match Conversion Rate</span>
+                <div className="mt-1 text-2xl font-extrabold text-blue-700">{kpis.match_conversion_rate ?? 0}%</div>
+              </div>
+              <div className="card-surface p-5">
+                <span className="text-xs font-semibold text-slate-500">Successful Recovery Rate</span>
+                <div className="mt-1 text-2xl font-extrabold text-emerald-700">{kpis.recovery_rate ?? 0}%</div>
+              </div>
+              <div className="card-surface p-5">
+                <span className="text-xs font-semibold text-slate-500">Avg. Recovery Time</span>
+                <div className="mt-1 text-2xl font-extrabold text-navy-900">{kpis.avg_recovery_hours ?? 0} hrs</div>
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="card-surface p-6">
+                <h3 className="text-sm font-bold text-navy-900">Lost vs Found Reports by Category</h3>
+                <div className="mt-4 h-72">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={dashboard?.charts?.by_category || []}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="category" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="lost" name="Lost" fill="#1e3a8a" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="found" name="Found" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="card-surface p-6">
+                <h3 className="text-sm font-bold text-navy-900">Monthly Report &amp; Recovery Trends</h3>
+                <div className="mt-4 h-72">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={dashboard?.charts?.monthly_trends || []}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="lost" name="Lost" stroke="#ef4444" strokeWidth={2} />
+                      <Line type="monotone" dataKey="found" name="Found" stroke="#2563eb" strokeWidth={2} />
+                      <Line type="monotone" dataKey="recovered" name="Recovered" stroke="#10b981" strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "users" && (
+          <div className="card-surface overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td className="px-4 py-3 font-semibold text-navy-900">{u.full_name}</td>
+                    <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                    <td className="px-4 py-3 uppercase font-semibold text-blue-700">{u.role}</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-full px-2 py-0.5 font-semibold ${u.is_active ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                        {u.is_active ? "Active" : "Suspended"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleUserActive(u.id)}
+                        className="font-semibold text-blue-600 hover:underline"
+                      >
+                        {u.is_active ? "Suspend" : "Activate"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "reports" && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="card-surface p-5">
+              <h3 className="font-bold text-navy-900">Lost Reports ({reports.lost_items.length})</h3>
+              <div className="mt-3 space-y-2">
+                {reports.lost_items.map((r) => (
+                  <div key={r.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs flex justify-between">
+                    <div>
+                      <span className="font-mono text-slate-400">{r.report_code}</span> ·{" "}
+                      <strong className="text-navy-900">{r.item_name}</strong> ({r.category})
+                    </div>
+                    <span className="uppercase font-semibold text-blue-700">{r.status}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="card-surface p-5">
+              <h3 className="font-bold text-navy-900">Found Reports ({reports.found_items.length})</h3>
+              <div className="mt-3 space-y-2">
+                {reports.found_items.map((r) => (
+                  <div key={r.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs flex justify-between">
+                    <div>
+                      <span className="font-mono text-slate-400">{r.report_code}</span> ·{" "}
+                      <strong className="text-navy-900">{r.item_name}</strong> ({r.storage_location})
+                    </div>
+                    <span className="uppercase font-semibold text-emerald-700">{r.status}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "matches" && (
+          <div className="card-surface overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Lost Report</th>
+                  <th className="px-4 py-3">Found Report</th>
+                  <th className="px-4 py-3">Overall Score</th>
+                  <th className="px-4 py-3">Tier</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {matches.map((m) => (
+                  <tr key={m.id}>
+                    <td className="px-4 py-3 font-semibold">{m.lost_item_name} ({m.lost_report_code})</td>
+                    <td className="px-4 py-3 font-semibold">{m.found_item_name} ({m.found_report_code})</td>
+                    <td className="px-4 py-3 font-bold text-blue-700">{m.overall_score.toFixed(1)}%</td>
+                    <td className="px-4 py-3">{m.confidence_tier}</td>
+                    <td className="px-4 py-3 uppercase">{m.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "verifications" && (
+          <div className="space-y-3">
+            {verifications.map((v) => (
+              <div key={v.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
+                <div>
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
+                    {v.verification_status}
+                  </span>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Confidence: {v.confidence_score?.toFixed(1) ?? "N/A"}% · Attempts: {v.attempts}/{v.max_attempts}
+                  </p>
+                  {v.ai_assessment?.reasoning && <p className="mt-1 text-xs text-slate-500">{v.ai_assessment.reasoning}</p>}
+                </div>
+                {v.verification_status !== "Verification Successful" && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => reviewVerification(v.id, "approve")}
+                      className="btn-primary bg-emerald-700 hover:bg-emerald-800 text-xs"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => reviewVerification(v.id, "reject")}
+                      className="btn-secondary text-red-600 text-xs"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "fraud" && (
+          <div className="space-y-3">
+            {fraudAlerts.length === 0 ? (
+              <div className="card-surface p-10 text-center text-sm text-slate-500">No fraud alerts detected.</div>
+            ) : (
+              fraudAlerts.map((a) => (
+                <div key={a.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="mt-0.5 h-5 w-5 text-red-600" />
+                    <div>
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold uppercase text-red-700">
+                        {a.risk_level} risk · {a.review_status}
+                      </span>
+                      <p className="mt-1 text-sm font-semibold text-navy-900">{a.reason}</p>
+                      <p className="text-xs text-slate-500">User: {a.user_email || a.user_id}</p>
+                    </div>
+                  </div>
+                  {a.review_status === "pending" && (
+                    <button type="button" onClick={() => resolveFraud(a.id)} className="btn-secondary text-xs">
+                      Mark Resolved
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === "recovery" && (
+          <div className="space-y-3">
+            {recoveries.map((r) => (
+              <div key={r.id} className="card-surface flex items-center justify-between p-5">
+                <div>
+                  <span className="font-mono text-xs font-bold text-blue-700">{r.case_code}</span> ·{" "}
+                  <strong className="text-sm text-navy-900">{r.item_name}</strong>
+                  <p className="text-xs text-slate-500">Status: {r.recovery_status} · Location: {r.handover_location}</p>
+                </div>
+                <button type="button" onClick={() => setActiveRecovery(r)} className="btn-secondary text-xs">
+                  Manage Case
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "categories" && (
+          <div className="card-surface p-6 space-y-4">
+            <form onSubmit={addCategory} className="flex gap-2 max-w-md">
+              <input
+                type="text"
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+                placeholder="New category name..."
+                className="input-field"
+              />
+              <button type="submit" className="btn-primary shrink-0">
+                Add Category
+              </button>
+            </form>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {categories.map((c) => (
+                <div key={c.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs">
+                  <span className="font-semibold text-navy-900">{c.name}</span>
+                  <button type="button" onClick={() => deleteCategory(c.id)} className="text-red-600 hover:text-red-700">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "agent_logs" && (
+          <div className="card-surface overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Agent</th>
+                  <th className="px-4 py-3">Action</th>
+                  <th className="px-4 py-3">Target</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Duration</th>
+                  <th className="px-4 py-3">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {agentLogs.map((l) => (
+                  <tr key={l.id}>
+                    <td className="px-4 py-2.5 font-bold text-navy-900">{l.agent_name}</td>
+                    <td className="px-4 py-2.5 text-slate-700">{l.action}</td>
+                    <td className="px-4 py-2.5 font-mono text-slate-500">{l.input_reference}</td>
+                    <td className="px-4 py-2.5">
+                      <span className={`rounded-full px-2 py-0.5 font-semibold ${l.execution_status === "success" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                        {l.execution_status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-600">{l.execution_time_ms} ms</td>
+                    <td className="px-4 py-2.5 text-slate-400">{new Date(l.created_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {activeRecovery && user && (
+        <RecoveryTrackerModal
+          recoveryCase={activeRecovery}
+          currentUserId={user.id}
+          currentUserRole={user.role}
+          onClose={() => {
+            setActiveRecovery(null);
+            loadAll();
+          }}
+          onUpdated={(updated) => setActiveRecovery(updated)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { Search, MapPin, Calendar, Shield } from "lucide-react";
+import { api, getImageUrl } from "../services/api";
+import { ITEM_CATEGORIES, type FoundItem, type LostItem } from "../types";
+
+export function BrowseItemsPage() {
+  const [tab, setTab] = useState<"lost" | "found">("lost");
+  const [category, setCategory] = useState("");
+  const [search, setSearch] = useState("");
+  const [lostItems, setLostItems] = useState<LostItem[]>([]);
+  const [foundItems, setFoundItems] = useState<FoundItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const params: Record<string, string> = {};
+      if (category) params.category = category;
+      if (search.trim()) params.search = search.trim();
+      const [lostRes, foundRes] = await Promise.all([
+        api.get<LostItem[]>("/api/lost-items", { params }),
+        api.get<FoundItem[]>("/api/found-items", { params }),
+      ]);
+      setLostItems(lostRes.data);
+      setFoundItems(foundRes.data);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [category]);
+
+  const activeList = tab === "lost" ? lostItems : foundItems;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-navy-900">Browse Lost &amp; Found Reports</h1>
+          <p className="text-sm text-slate-500">
+            Public directory with PII redaction and hidden found-item verification details.
+          </p>
+        </div>
+        <div className="flex rounded-xl border border-slate-200 bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setTab("lost")}
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
+              tab === "lost" ? "bg-navy-900 text-white" : "text-slate-600"
+            }`}
+          >
+            Lost Items ({lostItems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("found")}
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
+              tab === "found" ? "bg-navy-900 text-white" : "text-slate-600"
+            }`}
+          >
+            Found Items ({foundItems.length})
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-64">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && load()}
+            placeholder="Search by item name, description, or location..."
+            className="input-field pl-9"
+          />
+        </div>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="input-field w-full sm:w-56"
+        >
+          <option value="">All Categories</option>
+          {ITEM_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={load} className="btn-primary">
+          Search
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
+          ))}
+        </div>
+      ) : activeList.length === 0 ? (
+        <div className="card-surface mt-8 p-12 text-center text-sm text-slate-500">
+          No {tab} reports match your current filters.
+        </div>
+      ) : (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {activeList.map((item: any) => (
+            <div key={item.id} className="card-surface overflow-hidden flex flex-col">
+              {item.images?.[0]?.image_url ? (
+                <img
+                  src={getImageUrl(item.images[0].image_url)}
+                  alt={item.item_name}
+                  className="h-44 w-full object-cover border-b border-slate-100"
+                />
+              ) : (
+                <div className="flex h-36 items-center justify-center bg-slate-100 text-xs font-medium text-slate-400">
+                  No photo uploaded
+                </div>
+              )}
+              <div className="p-5 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                      {item.category}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-400">{item.report_code}</span>
+                  </div>
+                  <h3 className="mt-2 text-base font-bold text-navy-900">{item.item_name}</h3>
+                  <p className="mt-1 text-xs text-slate-600 line-clamp-2">{item.description}</p>
+                </div>
+                <div className="mt-4 space-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                  <div className="flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    {tab === "lost" ? item.lost_location : item.found_location}, {item.city}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                    {new Date(tab === "lost" ? item.lost_at : item.found_at).toLocaleDateString()}
+                  </div>
+                  {tab === "found" && (
+                    <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
+                      <Shield className="h-3.5 w-3.5" />
+                      Private features protected for verification
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

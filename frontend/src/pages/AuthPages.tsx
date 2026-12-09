@@ -1,0 +1,462 @@
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ShieldCheck, KeyRound, Mail, UserCheck } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../services/api";
+import type { Organization, UserRole } from "../types";
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const routeByRole = (role: UserRole) => {
+    if (role === "admin") return "/admin";
+    if (role === "org_manager") return "/organization";
+    if (role === "recovery_agent") return "/recovery-agent";
+    return "/dashboard";
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const user = await login(email, password);
+      navigate(routeByRole(user.role));
+    } catch (err: any) {
+      setError(err.response?.data?.detail || "Invalid email or password.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fillDemo = (demoEmail: string) => {
+    setEmail(demoEmail);
+    setPassword("Password123!");
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-14">
+      <div className="card-surface p-8">
+        <div className="text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-white">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 text-2xl font-bold text-navy-900">Sign in to TraceBack AI</h1>
+          <p className="mt-1 text-sm text-slate-500">Access your reports, AI matches, and recovery tracking</p>
+        </div>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Email Address</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@university.edu"
+              className="input-field mt-1"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="input-field mt-1"
+            />
+          </div>
+          <div className="flex justify-end">
+            <Link to="/forgot-password" className="text-xs font-medium text-blue-600 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            {loading ? "Signing in..." : "Sign In"}
+          </button>
+        </form>
+
+        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Seeded Local Accounts (Password123!)</p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <button type="button" onClick={() => fillDemo("student@traceback.ai")} className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-blue-50">
+              Regular User
+            </button>
+            <button type="button" onClick={() => fillDemo("admin@traceback.ai")} className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-blue-50">
+              Administrator
+            </button>
+            <button type="button" onClick={() => fillDemo("org@traceback.ai")} className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-blue-50">
+              Org Manager
+            </button>
+            <button type="button" onClick={() => fillDemo("agent@traceback.ai")} className="rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-blue-50">
+              Recovery Agent
+            </button>
+          </div>
+        </div>
+
+        <p className="mt-5 text-center text-xs text-slate-500">
+          Don&apos;t have an account?{" "}
+          <Link to="/register" className="font-semibold text-blue-600 hover:underline">
+            Register now
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function RegisterPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [form, setForm] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirm_password: "",
+    role: "user",
+    organization_id: "",
+    organization_name: "",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    api.get<Organization[]>("/api/organizations").then((res) => setOrgs(res.data)).catch(() => {});
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (form.password !== form.confirm_password) {
+      setError("Passwords do not match.");
+      return;
+    }
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const user = await register({
+        ...form,
+        organization_id: form.organization_id || null,
+        organization_name: form.organization_name || null,
+      });
+      if (user.role === "admin") navigate("/admin");
+      else if (user.role === "org_manager") navigate("/organization");
+      else if (user.role === "recovery_agent") navigate("/recovery-agent");
+      else navigate("/dashboard");
+    } catch (err: any) {
+      setError(err.response?.data?.detail || "Registration failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-lg px-4 py-12">
+      <div className="card-surface p-8">
+        <h1 className="text-2xl font-bold text-navy-900">Create Your TraceBack AI Account</h1>
+        <p className="mt-1 text-sm text-slate-500">Join the AI-powered lost &amp; found recovery network</p>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
+            <input
+              type="text"
+              required
+              value={form.full_name}
+              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+              className="input-field mt-1"
+              placeholder="Aarav Sharma"
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Email Address *</label>
+              <input
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="input-field mt-1"
+                placeholder="aarav@university.edu"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Phone Number (Optional)</label>
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="input-field mt-1"
+                placeholder="+1 555 0199"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Account Role *</label>
+              <select
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                className="input-field mt-1"
+              >
+                <option value="user">Regular User</option>
+                <option value="org_manager">Institution / Org Manager</option>
+                <option value="recovery_agent">Recovery Agent</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Organization (Optional)</label>
+              <select
+                value={form.organization_id}
+                onChange={(e) => setForm({ ...form, organization_id: e.target.value })}
+                className="input-field mt-1"
+              >
+                <option value="">None / Personal</option>
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.organization_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Password *</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className="input-field mt-1"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700">Confirm Password *</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={form.confirm_password}
+                onChange={(e) => setForm({ ...form, confirm_password: e.target.value })}
+                className="input-field mt-1"
+              />
+            </div>
+          </div>
+
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            {loading ? "Creating Account..." : "Create Account"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [token, setToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api.post("/api/auth/forgot-password", { email });
+    setSent(true);
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await api.post("/api/auth/reset-password", { token, new_password: newPassword });
+      setResetMsg(res.data.message);
+    } catch (err: any) {
+      setResetMsg(err.response?.data?.detail || "Reset failed.");
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-14 space-y-6">
+      <div className="card-surface p-7">
+        <div className="flex items-center gap-2 text-navy-900 font-bold text-lg">
+          <KeyRound className="h-5 w-5 text-blue-600" />
+          Forgot &amp; Reset Password
+        </div>
+        <form onSubmit={handleForgot} className="mt-4 space-y-3">
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter your account email"
+            className="input-field"
+          />
+          <button type="submit" className="btn-primary w-full">
+            Send Reset Instructions
+          </button>
+          {sent && (
+            <p className="text-xs text-emerald-700 font-medium">
+              If an account exists, a reset token has been dispatched (check server email outbox in dev mode).
+            </p>
+          )}
+        </form>
+
+        <form onSubmit={handleReset} className="mt-6 border-t border-slate-100 pt-5 space-y-3">
+          <p className="text-xs font-semibold text-slate-700">Already have a reset token?</p>
+          <input
+            type="text"
+            required
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder="Paste reset token"
+            className="input-field"
+          />
+          <input
+            type="password"
+            required
+            minLength={8}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="New password (min 8 chars)"
+            className="input-field"
+          />
+          <button type="submit" className="btn-secondary w-full">
+            Reset Password
+          </button>
+          {resetMsg && <p className="text-xs font-medium text-blue-700">{resetMsg}</p>}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function ProfilePage() {
+  const { user, refreshUser } = useAuth();
+  const [fullName, setFullName] = useState(user?.full_name || "");
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [verifyToken, setVerifyToken] = useState("");
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api.put("/api/auth/me", { full_name: fullName, phone });
+    await refreshUser();
+    setStatusMsg("Profile updated successfully.");
+  };
+
+  const verifyEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.post("/api/auth/verify-email", { token: verifyToken });
+      await refreshUser();
+      setStatusMsg("Email verified!");
+    } catch (err: any) {
+      setStatusMsg(err.response?.data?.detail || "Invalid verification token.");
+    }
+  };
+
+  const requestDeletion = async () => {
+    const res = await api.post("/api/auth/request-deletion");
+    await refreshUser();
+    setStatusMsg(res.data.message);
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-10 space-y-6">
+      <div className="card-surface p-7">
+        <div className="flex items-center gap-2.5">
+          <UserCheck className="h-5 w-5 text-blue-600" />
+          <h1 className="text-xl font-bold text-navy-900">Profile &amp; Privacy Settings</h1>
+        </div>
+
+        {statusMsg && (
+          <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-medium text-blue-800">
+            {statusMsg}
+          </div>
+        )}
+
+        <form onSubmit={saveProfile} className="mt-5 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Full Name</label>
+            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="input-field mt-1" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Email</label>
+            <input type="text" disabled value={user?.email || ""} className="input-field mt-1 bg-slate-100" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Phone</label>
+            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="input-field mt-1" />
+          </div>
+          <button type="submit" className="btn-primary">
+            Save Changes
+          </button>
+        </form>
+
+        {!user?.email_verified && (
+          <form onSubmit={verifyEmail} className="mt-6 border-t border-slate-100 pt-5 space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+              <Mail className="h-4 w-4" />
+              Email not verified yet
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={verifyToken}
+                onChange={(e) => setVerifyToken(e.target.value)}
+                placeholder="Enter email verification code"
+                className="input-field"
+              />
+              <button type="submit" className="btn-secondary shrink-0">
+                Verify
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="mt-8 border-t border-slate-100 pt-5 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Data Privacy &amp; Account Deletion</p>
+            <p className="text-xs text-slate-500">Request removal of your personal information subject to retention checks.</p>
+          </div>
+          <button
+            type="button"
+            disabled={user?.deletion_requested}
+            onClick={requestDeletion}
+            className="btn-secondary text-red-600 hover:bg-red-50 text-xs"
+          >
+            {user?.deletion_requested ? "Deletion Requested" : "Request Deletion"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
