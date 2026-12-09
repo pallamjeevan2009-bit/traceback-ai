@@ -91,35 +91,58 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          type="button"
-          className="rounded-lg p-2 text-slate-600 md:hidden"
-          onClick={() => setMobileOpen((o) => !o)}
-          aria-label="Toggle Menu"
-          aria-expanded={mobileOpen}
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          {user && <NotificationBell />}
+          <button
+            type="button"
+            className="rounded-lg p-2 text-slate-600"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Toggle Menu"
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
-            <Link to="/report-lost" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-slate-700">
+          <div className="flex flex-col gap-1">
+            <Link
+              to="/report-lost"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
               Report Lost Item
             </Link>
-            <Link to="/report-found" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-slate-700">
+            <Link
+              to="/report-found"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
               Report Found Item
             </Link>
-            <Link to="/browse" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-slate-700">
+            <Link
+              to="/browse"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
               Browse Reports
             </Link>
             {user ? (
               <>
-                <Link to={dashboardPath} onClick={() => setMobileOpen(false)} className="text-sm font-semibold text-blue-700">
+                <Link
+                  to={dashboardPath}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl bg-blue-50/70 px-3 py-2.5 text-sm font-semibold text-blue-700"
+                >
                   Dashboard ({user.role.replace("_", " ")})
                 </Link>
-                <Link to="/profile" onClick={() => setMobileOpen(false)} className="text-sm font-medium text-slate-700">
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
                   Profile Settings
                 </Link>
                 <button
@@ -128,13 +151,13 @@ export function Navbar() {
                     setMobileOpen(false);
                     handleLogout();
                   }}
-                  className="text-left text-sm font-semibold text-red-600"
+                  className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50"
                 >
                   Logout
                 </button>
               </>
             ) : (
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-3">
                 <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary flex-1">
                   Log in
                 </Link>

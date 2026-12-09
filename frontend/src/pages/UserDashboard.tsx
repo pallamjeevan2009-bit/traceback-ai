@@ -122,7 +122,11 @@ export function UserDashboard() {
       </div>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="User dashboard sections" className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <div
+        role="tablist"
+        aria-label="User dashboard sections"
+        className="mt-6 flex gap-2 overflow-x-auto border-b border-slate-200 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap no-scrollbar"
+      >
         {[
           { id: "matches", label: `Potential Matches (${matches.length})` },
           { id: "lost", label: `My Lost Items (${lostItems.length})` },
@@ -137,7 +141,7 @@ export function UserDashboard() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id as Tab)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               tab === t.id
                 ? "bg-navy-900 text-white"
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
@@ -184,15 +188,15 @@ export function UserDashboard() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => setSelectedMatch(m)} className="btn-secondary text-xs">
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                      <button type="button" onClick={() => setSelectedMatch(m)} className="btn-secondary w-full text-xs sm:w-auto">
                         Inspect AI Breakdown
                       </button>
                       {m.lost_item.user_id === user?.id && m.status !== "rejected" && (
                         <button
                           type="button"
                           onClick={() => handleStartVerification(m.id)}
-                          className="btn-primary text-xs"
+                          className="btn-primary w-full text-xs sm:w-auto"
                         >
                           Verify Ownership
                         </button>

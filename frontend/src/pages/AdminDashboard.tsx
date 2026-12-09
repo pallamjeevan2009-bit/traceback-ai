@@ -152,7 +152,11 @@ export function AdminDashboard() {
       </div>
 
       {/* Navigation Tabs */}
-      <div role="tablist" aria-label="Administrator dashboard sections" className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <div
+        role="tablist"
+        aria-label="Administrator dashboard sections"
+        className="mt-6 flex gap-2 overflow-x-auto border-b border-slate-200 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap no-scrollbar"
+      >
         {[
           { id: "analytics", label: "System Analytics" },
           { id: "users", label: `Users (${users.length})` },
@@ -170,7 +174,7 @@ export function AdminDashboard() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id as AdminTab)}
-            className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
+            className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold ${
               tab === t.id
                 ? "bg-navy-900 text-white"
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
@@ -239,40 +243,63 @@ export function AdminDashboard() {
         )}
 
         {tab === "users" && (
-          <div className="card-surface overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-3 font-semibold text-navy-900">{u.full_name}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.email}</td>
-                    <td className="px-4 py-3 uppercase font-semibold text-blue-700">{u.role}</td>
-                    <td className="px-4 py-3">
+          <>
+            <div className="space-y-3 md:hidden">
+              {users.map((u) => (
+                <div key={u.id} className="card-surface p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-sm text-navy-900">{u.full_name}</p>
+                    <p className="truncate text-xs text-slate-500">{u.email}</p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <span className="text-[11px] font-semibold uppercase text-blue-700">{u.role}</span>
                       <StatusBadge label={u.is_active ? "Active" : "Suspended"} tone={u.is_active ? "emerald" : "red"} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => toggleUserActive(u.id)}
-                        className="font-semibold text-blue-600 hover:underline"
-                      >
-                        {u.is_active ? "Suspend" : "Activate"}
-                      </button>
-                    </td>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleUserActive(u.id)}
+                    className="btn-secondary shrink-0 px-3 py-1.5 text-xs"
+                  >
+                    {u.is_active ? "Suspend" : "Activate"}
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="card-surface hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Name</th>
+                    <th className="px-4 py-3">Email</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {users.map((u) => (
+                    <tr key={u.id}>
+                      <td className="px-4 py-3 font-semibold text-navy-900">{u.full_name}</td>
+                      <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                      <td className="px-4 py-3 uppercase font-semibold text-blue-700">{u.role}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge label={u.is_active ? "Active" : "Suspended"} tone={u.is_active ? "emerald" : "red"} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleUserActive(u.id)}
+                          className="font-semibold text-blue-600 hover:underline"
+                        >
+                          {u.is_active ? "Suspend" : "Activate"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {tab === "reports" && (
@@ -309,30 +336,44 @@ export function AdminDashboard() {
         )}
 
         {tab === "matches" && (
-          <div className="card-surface overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3">Lost Report</th>
-                  <th className="px-4 py-3">Found Report</th>
-                  <th className="px-4 py-3">Overall Score</th>
-                  <th className="px-4 py-3">Tier</th>
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {matches.map((m) => (
-                  <tr key={m.id}>
-                    <td className="px-4 py-3 font-semibold">{m.lost_item_name} ({m.lost_report_code})</td>
-                    <td className="px-4 py-3 font-semibold">{m.found_item_name} ({m.found_report_code})</td>
-                    <td className="px-4 py-3 font-bold text-blue-700">{m.overall_score.toFixed(1)}%</td>
-                    <td className="px-4 py-3">{m.confidence_tier}</td>
-                    <td className="px-4 py-3 uppercase">{m.status}</td>
+          <>
+            <div className="space-y-3 md:hidden">
+              {matches.map((m) => (
+                <div key={m.id} className="card-surface p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <StatusBadge label={`${m.overall_score.toFixed(1)}% · ${m.confidence_tier}`} tone="blue" />
+                    <span className="uppercase font-semibold text-slate-500">{m.status}</span>
+                  </div>
+                  <p className="mt-2 font-bold text-navy-900">{m.lost_item_name} ({m.lost_report_code})</p>
+                  <p className="text-slate-600">↔ {m.found_item_name} ({m.found_report_code})</p>
+                </div>
+              ))}
+            </div>
+            <div className="card-surface hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Lost Report</th>
+                    <th className="px-4 py-3">Found Report</th>
+                    <th className="px-4 py-3">Overall Score</th>
+                    <th className="px-4 py-3">Tier</th>
+                    <th className="px-4 py-3">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {matches.map((m) => (
+                    <tr key={m.id}>
+                      <td className="px-4 py-3 font-semibold">{m.lost_item_name} ({m.lost_report_code})</td>
+                      <td className="px-4 py-3 font-semibold">{m.found_item_name} ({m.found_report_code})</td>
+                      <td className="px-4 py-3 font-bold text-blue-700">{m.overall_score.toFixed(1)}%</td>
+                      <td className="px-4 py-3">{m.confidence_tier}</td>
+                      <td className="px-4 py-3 uppercase">{m.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {tab === "verifications" && (
@@ -451,37 +492,53 @@ export function AdminDashboard() {
         )}
 
         {tab === "agent_logs" && (
-          <div className="card-surface overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="px-4 py-3">Agent</th>
-                  <th className="px-4 py-3">Action</th>
-                  <th className="px-4 py-3">Target</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">Timestamp</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {agentLogs.map((l) => (
-                  <tr key={l.id}>
-                    <td className="px-4 py-2.5 font-bold text-navy-900">{l.agent_name}</td>
-                    <td className="px-4 py-2.5 text-slate-700">{l.action}</td>
-                    <td className="px-4 py-2.5 font-mono text-slate-500">{l.input_reference}</td>
-                    <td className="px-4 py-2.5">
-                      <StatusBadge
-                        label={l.execution_status}
-                        tone={l.execution_status === "success" ? "emerald" : "red"}
-                      />
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-600">{l.execution_time_ms} ms</td>
-                    <td className="px-4 py-2.5 text-slate-400">{new Date(l.created_at).toLocaleString()}</td>
+          <>
+            <div className="space-y-3 md:hidden">
+              {agentLogs.map((l) => (
+                <div key={l.id} className="card-surface p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-navy-900">{l.agent_name}</span>
+                    <StatusBadge label={l.execution_status} tone={l.execution_status === "success" ? "emerald" : "red"} />
+                  </div>
+                  <p className="mt-1 text-slate-700">{l.action}</p>
+                  <p className="mt-1 font-mono text-[11px] text-slate-500">
+                    {l.input_reference} · {l.execution_time_ms} ms
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="card-surface hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Agent</th>
+                    <th className="px-4 py-3">Action</th>
+                    <th className="px-4 py-3">Target</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Duration</th>
+                    <th className="px-4 py-3">Timestamp</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {agentLogs.map((l) => (
+                    <tr key={l.id}>
+                      <td className="px-4 py-2.5 font-bold text-navy-900">{l.agent_name}</td>
+                      <td className="px-4 py-2.5 text-slate-700">{l.action}</td>
+                      <td className="px-4 py-2.5 font-mono text-slate-500">{l.input_reference}</td>
+                      <td className="px-4 py-2.5">
+                        <StatusBadge
+                          label={l.execution_status}
+                          tone={l.execution_status === "success" ? "emerald" : "red"}
+                        />
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-600">{l.execution_time_ms} ms</td>
+                      <td className="px-4 py-2.5 text-slate-400">{new Date(l.created_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

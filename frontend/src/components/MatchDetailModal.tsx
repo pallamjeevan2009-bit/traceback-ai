@@ -139,17 +139,17 @@ export function MatchDetailModal({
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
-          <button type="button" onClick={onClose} className="btn-secondary">
+        <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end sm:gap-3">
+          <button type="button" onClick={onClose} className="btn-secondary w-full sm:w-auto">
             Close
           </button>
           {match.status !== "rejected" && (
-            <button type="button" onClick={() => onReject(match.id)} className="btn-secondary text-red-600 hover:bg-red-50">
+            <button type="button" onClick={() => onReject(match.id)} className="btn-secondary w-full text-red-600 hover:bg-red-50 sm:w-auto">
               Not My Item
             </button>
           )}
           {isClaimant && match.status !== "rejected" && (
-            <button type="button" onClick={() => onStartVerification(match.id)} className="btn-primary">
+            <button type="button" onClick={() => onStartVerification(match.id)} className="btn-primary w-full sm:w-auto">
               Start Ownership Verification
               <ArrowRight className="h-4 w-4" />
             </button>

@@ -44,13 +44,13 @@ export function BrowseItemsPage() {
             Public directory with PII redaction and hidden found-item verification details.
           </p>
         </div>
-        <div role="tablist" aria-label="Report type filter" className="flex rounded-xl border border-slate-200 bg-white p-1">
+        <div role="tablist" aria-label="Report type filter" className="flex w-full rounded-xl border border-slate-200 bg-white p-1 sm:w-auto">
           <button
             type="button"
             role="tab"
             aria-selected={tab === "lost"}
             onClick={() => setTab("lost")}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
+            className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold sm:flex-initial ${
               tab === "lost" ? "bg-navy-900 text-white" : "text-slate-600"
             }`}
           >
@@ -61,7 +61,7 @@ export function BrowseItemsPage() {
             role="tab"
             aria-selected={tab === "found"}
             onClick={() => setTab("found")}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold ${
+            className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold sm:flex-initial ${
               tab === "found" ? "bg-navy-900 text-white" : "text-slate-600"
             }`}
           >
@@ -70,8 +70,8 @@ export function BrowseItemsPage() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-64">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <div className="relative w-full sm:flex-1 sm:min-w-64">
           <label htmlFor="browse-search" className="sr-only">
             Search reports
           </label>
@@ -102,7 +102,7 @@ export function BrowseItemsPage() {
             </option>
           ))}
         </select>
-        <button type="button" onClick={load} className="btn-primary">
+        <button type="button" onClick={load} className="btn-primary w-full sm:w-auto">
           Search
         </button>
       </div>

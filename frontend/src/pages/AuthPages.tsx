@@ -522,7 +522,7 @@ export function ProfilePage() {
           </form>
         )}
 
-        <div className="mt-8 border-t border-slate-100 pt-5 flex items-center justify-between gap-4">
+        <div className="mt-8 border-t border-slate-100 pt-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-semibold text-slate-900">Data Privacy &amp; Account Deletion</p>
             <p className="text-xs text-slate-500">Request removal of your personal information subject to retention checks.</p>

@@ -179,9 +179,22 @@ export function OrganizationDashboard() {
         </div>
       </div>
 
-      <div className="card-surface p-6">
+      <div className="card-surface p-5 sm:p-6">
         <h2 className="text-sm font-bold text-navy-900">Items in Custody &amp; Premises Reports</h2>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 space-y-3 md:hidden">
+          {data.custody_items.map((item) => (
+            <div key={item.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-slate-500">{item.report_code}</span>
+                <StatusBadge label={item.status.toUpperCase()} tone="blue" />
+              </div>
+              <p className="mt-1 font-bold text-navy-900">{item.item_name}</p>
+              <p className="text-slate-600">Found: {item.found_location}</p>
+              <p className="font-medium text-blue-700">Storage: {item.storage_location}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
               <tr>

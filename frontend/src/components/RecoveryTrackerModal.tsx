@@ -227,12 +227,12 @@ export function RecoveryTrackerModal({
           </span>
         </div>
 
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} className="btn-secondary">
+        <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+          <button type="button" onClick={onClose} className="btn-secondary w-full sm:w-auto">
             Close
           </button>
           {current.recovery_status !== "Case Closed" && !userAlreadyConfirmed && (
-            <button type="button" disabled={busy} onClick={confirmHandover} className="btn-primary bg-emerald-700 hover:bg-emerald-800">
+            <button type="button" disabled={busy} onClick={confirmHandover} className="btn-primary w-full bg-emerald-700 hover:bg-emerald-800 sm:w-auto">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               Confirm Item Return
             </button>

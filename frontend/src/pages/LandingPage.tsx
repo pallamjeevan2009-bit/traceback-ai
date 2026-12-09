@@ -59,9 +59,9 @@ export function LandingPage() {
   return (
     <div className="bg-slate-50">
       {/* 2 & 3 & 4 & 5 & 6: Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-slate-50 to-blue-50/40 pt-16 pb-20 lg:pt-24 lg:pb-28">
+      <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-slate-50 to-blue-50/40 pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
+          <div className="grid items-center gap-8 sm:gap-12 lg:grid-cols-12">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
@@ -72,21 +72,21 @@ export function LandingPage() {
                 <Sparkles className="h-3.5 w-3.5 text-violet-600" />
                 7-Agent Autonomous Recovery Ecosystem
               </div>
-              <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-navy-900 sm:text-5xl lg:text-6xl">
+              <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-navy-900 sm:mt-5 sm:text-5xl lg:text-6xl">
                 Lost Something?{" "}
                 <span className="bg-gradient-to-r from-navy-900 via-blue-700 to-violet-600 bg-clip-text text-transparent">
                   Let&apos;s Bring It Back.
                 </span>
               </h1>
-              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-600">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:mt-5 sm:text-lg">
                 An intelligent Lost &amp; Found platform that connects missing belongings with their rightful owners through AI-powered matching and secure verification.
               </p>
-              <div className="mt-8 flex flex-wrap gap-4">
-                <Link to="/report-lost" className="btn-primary px-6 py-3.5 text-base">
+              <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-4">
+                <Link to="/report-lost" className="btn-primary w-full px-6 py-3.5 text-base sm:w-auto">
                   Report Lost Item
                   <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link to="/report-found" className="btn-secondary px-6 py-3.5 text-base">
+                <Link to="/report-found" className="btn-secondary w-full px-6 py-3.5 text-base sm:w-auto">
                   Report Found Item
                 </Link>
               </div>
