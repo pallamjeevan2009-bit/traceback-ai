@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +13,7 @@ from app.models import FoundItem, LostItem, Match, Organization, RecoveryCase
 from app.security.rate_limit import RateLimitMiddleware
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 _initialized = False
@@ -21,6 +23,8 @@ def ensure_initialized():
     global _initialized
     if _initialized:
         return
+    if settings.ENVIRONMENT.lower() == "production" and "dev-secret-key" in settings.JWT_SECRET_KEY:
+        logger.warning("SECURITY WARNING: Default JWT_SECRET_KEY is active in production mode.")
     init_db()
     db = SessionLocal()
     try:

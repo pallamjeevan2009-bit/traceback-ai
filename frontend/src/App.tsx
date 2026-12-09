@@ -1,5 +1,6 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { MobileBottomNav } from "./components/MobileBottomNav";
 import { Navbar } from "./components/Navbar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
@@ -37,7 +38,7 @@ export default function App() {
             Skip to main content
           </a>
           <Navbar />
-          <main id="main-content" className="flex-1">
+          <main id="main-content" className="flex-1 pb-20 md:pb-0">
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<LandingPage />} />
@@ -106,6 +107,7 @@ export default function App() {
               </Routes>
             </Suspense>
           </main>
+          <MobileBottomNav />
         </div>
       </BrowserRouter>
     </AuthProvider>
