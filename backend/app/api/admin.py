@@ -1,6 +1,8 @@
 from collections import Counter
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from app.database.session import get_db
 from app.models import (
     AgentLog,
@@ -136,17 +138,17 @@ def admin_list_reports(
     return {
         "lost_items": [
             {
-                "id": l.id,
-                "report_code": l.report_code,
-                "item_name": l.item_name,
-                "category": l.category,
-                "colour": l.colour,
-                "location": l.lost_location,
-                "city": l.city,
-                "status": l.status,
-                "created_at": l.created_at,
+                "id": lost_item.id,
+                "report_code": lost_item.report_code,
+                "item_name": lost_item.item_name,
+                "category": lost_item.category,
+                "colour": lost_item.colour,
+                "location": lost_item.lost_location,
+                "city": lost_item.city,
+                "status": lost_item.status,
+                "created_at": lost_item.created_at,
             }
-            for l in lost
+            for lost_item in lost
         ],
         "found_items": [
             {
@@ -234,16 +236,16 @@ def admin_list_agent_logs(
     logs = db.query(AgentLog).order_by(AgentLog.created_at.desc()).limit(150).all()
     return [
         {
-            "id": l.id,
-            "agent_name": l.agent_name,
-            "action": l.action,
-            "input_reference": l.input_reference,
-            "output_summary": l.output_summary,
-            "execution_status": l.execution_status,
-            "execution_time_ms": l.execution_time_ms,
-            "created_at": l.created_at,
+            "id": log_row.id,
+            "agent_name": log_row.agent_name,
+            "action": log_row.action,
+            "input_reference": log_row.input_reference,
+            "output_summary": log_row.output_summary,
+            "execution_status": log_row.execution_status,
+            "execution_time_ms": log_row.execution_time_ms,
+            "created_at": log_row.created_at,
         }
-        for l in logs
+        for log_row in logs
     ]
 
 

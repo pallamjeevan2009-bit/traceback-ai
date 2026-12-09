@@ -1,5 +1,7 @@
 from typing import Any, Optional
+
 from sqlalchemy.orm import Session
+
 from app.models import AuditLog
 
 

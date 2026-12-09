@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
 from app.database.session import get_db
-from app.models import FoundItem, LostItem, Organization, RecoveryCase, User
+from app.models import FoundItem, LostItem, Organization, User
 from app.schemas.schemas import OrganizationCreate, OrganizationResponse, UserResponse
-from app.security.dependencies import get_current_user, require_roles
+from app.security.dependencies import require_roles
 from app.security.sanitizers import sanitize_text
 
 router = APIRouter(prefix="/api/organizations", tags=["Organizations"])
@@ -86,8 +87,8 @@ def organization_dashboard(
     loc_counts: dict[str, int] = {}
     for f in found_items:
         loc_counts[f.found_location] = loc_counts.get(f.found_location, 0) + 1
-    for l in lost_items:
-        loc_counts[l.lost_location] = loc_counts.get(l.lost_location, 0) + 1
+    for lost_item in lost_items:
+        loc_counts[lost_item.lost_location] = loc_counts.get(lost_item.lost_location, 0) + 1
 
     return {
         "organization": OrganizationResponse.model_validate(org),

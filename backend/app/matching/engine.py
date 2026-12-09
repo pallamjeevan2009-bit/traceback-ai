@@ -2,7 +2,10 @@ import math
 import re
 from datetime import datetime, timezone
 from typing import Any, Optional
+
+import numpy as np
 from sqlalchemy.orm import Session
+
 from app.ai.embeddings import cosine_similarity
 from app.ai.gemini_client import GeminiClient
 from app.core.config import get_settings
@@ -308,3 +311,40 @@ def fetch_vector_candidates_pgvector(
         .all()
     )
     return [r[0] for r in rows]
+
+
+def fetch_vector_candidates_local(
+    db: Session,
+    report_type: str,
+    target_embedding: Optional[list[float]],
+    limit: int = 40,
+) -> list[str]:
+    """
+    Vectorized NumPy BLAS cosine-similarity top-K retrieval when running on
+    SQLite/local storage without pgvector.
+    """
+    opposite_type = "found" if report_type == "lost" else "lost"
+    if not target_embedding:
+        return []
+    rows = (
+        db.query(ItemEmbedding.report_id, ItemEmbedding.text_embedding)
+        .filter(
+            ItemEmbedding.report_type == opposite_type,
+            ItemEmbedding.text_embedding.isnot(None),
+        )
+        .all()
+    )
+    if not rows:
+        return []
+    target = np.asarray(target_embedding, dtype=np.float32)
+    t_norm = float(np.linalg.norm(target))
+    if t_norm == 0.0:
+        return [r[0] for r in rows[:limit]]
+    target = target / t_norm
+
+    matrix = np.asarray([r[1] for r in rows], dtype=np.float32)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    norms[norms == 0.0] = 1.0
+    sims = (matrix / norms) @ target
+    top_idx = np.argsort(sims)[::-1][:limit]
+    return [rows[int(i)][0] for i in top_idx]

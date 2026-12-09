@@ -91,7 +91,32 @@ export function AdminDashboard() {
   };
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.all([
+      api.get<AdminDashboardData>("/api/admin/dashboard"),
+      api.get<User[]>("/api/admin/users"),
+      api.get<{ lost_items: AdminReportSummary[]; found_items: AdminReportSummary[] }>("/api/admin/reports"),
+      api.get<AdminMatchSummary[]>("/api/admin/matches"),
+      api.get<VerificationRecord[]>("/api/verification"),
+      api.get<FraudAlertItem[]>("/api/admin/fraud-alerts"),
+      api.get<RecoveryCase[]>("/api/recovery"),
+      api.get<AgentLogItem[]>("/api/admin/agent-logs"),
+      api.get<CategoryItem[]>("/api/admin/categories"),
+    ]).then(([d, u, rep, m, v, f, rec, logs, cats]) => {
+      if (!active) return;
+      setDashboard(d.data);
+      setUsers(u.data);
+      setReports(rep.data);
+      setMatches(m.data);
+      setVerifications(v.data);
+      setFraudAlerts(f.data);
+      setRecoveries(rec.data);
+      setAgentLogs(logs.data);
+      setCategories(cats.data);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const toggleUserActive = async (id: string) => {

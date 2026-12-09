@@ -30,8 +30,26 @@ export function BrowseItemsPage() {
   }, [category, search]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    const params: Record<string, string> = {};
+    if (category) params.category = category;
+    if (search.trim()) params.search = search.trim();
+    Promise.all([
+      api.get<LostItem[]>("/api/lost-items", { params }),
+      api.get<FoundItem[]>("/api/found-items", { params }),
+    ])
+      .then(([lostRes, foundRes]) => {
+        if (!active) return;
+        setLostItems(lostRes.data);
+        setFoundItems(foundRes.data);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [category, search]);
 
   const activeList: (LostItem | FoundItem)[] = tab === "lost" ? lostItems : foundItems;
 

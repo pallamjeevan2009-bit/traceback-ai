@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app.ai.vision import CATEGORIES
 from app.models import Category, Organization, User
 from app.security.auth import hash_password

@@ -1,7 +1,9 @@
 from typing import Iterable, Optional
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
+
 from app.database.session import get_db
 from app.models import RevokedToken, User
 from app.security.auth import decode_access_token

@@ -1,7 +1,8 @@
 import json
 import re
-from typing import Any
+
 from sqlalchemy.orm import Session
+
 from app.agents.base import log_agent_execution
 from app.ai.embeddings import cosine_similarity, generate_text_embedding
 from app.ai.gemini_client import GeminiClient

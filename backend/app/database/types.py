@@ -1,6 +1,7 @@
 import json
 from typing import Any, Optional, Sequence
-from sqlalchemy.types import TypeDecorator, Text
+
+from sqlalchemy.types import Text, TypeDecorator
 
 try:
     from pgvector.sqlalchemy import Vector as PgVector

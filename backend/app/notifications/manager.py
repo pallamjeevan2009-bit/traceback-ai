@@ -4,8 +4,10 @@ import smtplib
 from collections import defaultdict
 from email.message import EmailMessage
 from typing import Any, Optional
+
 from fastapi import WebSocket
 from sqlalchemy.orm import Session
+
 from app.core.config import get_settings
 from app.models import Notification, User
 

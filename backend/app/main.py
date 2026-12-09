@@ -1,10 +1,13 @@
-from contextlib import asynccontextmanager
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import Depends, FastAPI
+
+from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
+
 from app.api import admin, auth, matches, notifications, organizations, recovery, reports, verifications, ws
 from app.core.config import get_settings
 from app.database.seed import seed_database
@@ -47,6 +50,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(RateLimitMiddleware)
 _cors_origins = settings.cors_origins_list
 app.add_middleware(
@@ -90,7 +94,8 @@ def health_check():
 
 
 @app.get("/api/public/stats")
-def public_platform_stats(db: Session = Depends(get_db)):
+def public_platform_stats(response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "public, max-age=15"
     lost_count = db.query(LostItem).count()
     found_count = db.query(FoundItem).count()
     matches_count = db.query(Match).count()

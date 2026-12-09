@@ -62,7 +62,28 @@ export function UserDashboard() {
   };
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.all([
+      api.get<LostItem[]>("/api/lost-items", { params: { mine: true } }),
+      api.get<FoundItem[]>("/api/found-items", { params: { mine: true } }),
+      api.get<MatchRecord[]>("/api/matches"),
+      api.get<VerificationRecord[]>("/api/verification"),
+      api.get<RecoveryCase[]>("/api/recovery"),
+    ])
+      .then(([l, f, m, v, r]) => {
+        if (!active) return;
+        setLostItems(l.data);
+        setFoundItems(f.data);
+        setMatches(m.data);
+        setVerifications(v.data);
+        setRecoveries(r.data);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleStartVerification = async (matchId: string) => {

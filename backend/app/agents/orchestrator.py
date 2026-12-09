@@ -1,6 +1,8 @@
 import logging
 from typing import Optional
+
 from sqlalchemy.orm import Session
+
 from app.agents.fraud_detection_agent import FraudDetectionAgent
 from app.agents.image_intelligence_agent import ImageIntelligenceAgent
 from app.agents.matchmaking_agent import MatchmakingAgent

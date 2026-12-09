@@ -1,6 +1,8 @@
 import time
 from typing import Callable, TypeVar
+
 from sqlalchemy.orm import Session
+
 from app.models import AgentLog
 
 T = TypeVar("T")

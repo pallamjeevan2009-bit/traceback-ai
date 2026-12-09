@@ -58,7 +58,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshNotifications]);
 
   useEffect(() => {
-    refreshUser();
+    let active = true;
+    const init = async () => {
+      await Promise.resolve();
+      if (active) {
+        await refreshUser();
+      }
+    };
+    void init();
+    return () => {
+      active = false;
+    };
   }, [refreshUser]);
 
   // Real-time WebSocket notifications (with automatic polling fallback for serverless hosts)

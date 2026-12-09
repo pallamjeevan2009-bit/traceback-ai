@@ -1,10 +1,11 @@
 import hashlib
 import io
-import math
 import re
 from typing import Sequence
+
 import numpy as np
 from PIL import Image, ImageOps
+
 from app.core.config import get_settings
 
 IMAGE_EMBEDDING_DIM = 512

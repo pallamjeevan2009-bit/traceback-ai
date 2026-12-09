@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+
 from app.notifications.manager import ws_manager
 from app.security.auth import decode_access_token
 

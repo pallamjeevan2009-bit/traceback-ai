@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Any, Literal, Optional
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from typing import Literal, Optional
 
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 ALLOWED_ROLES = ("user", "admin", "org_manager", "recovery_agent")
 

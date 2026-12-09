@@ -1,8 +1,12 @@
-from typing import Any
 from sqlalchemy.orm import Session
+
 from app.agents.base import log_agent_execution
 from app.core.config import get_settings
-from app.matching.engine import fetch_vector_candidates_pgvector, score_candidate_pair
+from app.matching.engine import (
+    fetch_vector_candidates_local,
+    fetch_vector_candidates_pgvector,
+    score_candidate_pair,
+)
 from app.models import FoundItem, ItemEmbedding, LostItem, Match
 
 
@@ -37,9 +41,11 @@ class MatchmakingAgent:
                     FoundItem.status.in_(["available", "matched"]),
                     FoundItem.user_id != report.user_id,
                 )
-                if settings.is_postgres and source_emb and source_emb.text_embedding:
-                    top_ids = fetch_vector_candidates_pgvector(
-                        db, "lost", source_emb.text_embedding, limit=40
+                if source_emb and source_emb.text_embedding:
+                    top_ids = (
+                        fetch_vector_candidates_pgvector(db, "lost", source_emb.text_embedding, limit=40)
+                        if settings.is_postgres
+                        else fetch_vector_candidates_local(db, "lost", source_emb.text_embedding, limit=40)
                     )
                     if top_ids:
                         query = query.filter(FoundItem.id.in_(top_ids))
@@ -50,9 +56,11 @@ class MatchmakingAgent:
                     LostItem.status.in_(["open", "matched"]),
                     LostItem.user_id != report.user_id,
                 )
-                if settings.is_postgres and source_emb and source_emb.text_embedding:
-                    top_ids = fetch_vector_candidates_pgvector(
-                        db, "found", source_emb.text_embedding, limit=40
+                if source_emb and source_emb.text_embedding:
+                    top_ids = (
+                        fetch_vector_candidates_pgvector(db, "found", source_emb.text_embedding, limit=40)
+                        if settings.is_postgres
+                        else fetch_vector_candidates_local(db, "found", source_emb.text_embedding, limit=40)
                     )
                     if top_ids:
                         query = query.filter(LostItem.id.in_(top_ids))

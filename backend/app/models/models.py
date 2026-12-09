@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime, timezone
+
 from sqlalchemy import (
+    JSON,
     Boolean,
     Column,
     DateTime,
@@ -8,12 +10,12 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    JSON,
     String,
     Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
+
 from app.database.session import Base
 from app.database.types import VectorType
 

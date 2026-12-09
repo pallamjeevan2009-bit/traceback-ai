@@ -1,8 +1,10 @@
 import io
 import math
 from typing import Any, Optional
+
 import numpy as np
 from PIL import Image
+
 from app.ai.gemini_client import GeminiClient
 
 NAMED_COLORS = {

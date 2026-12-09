@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+
 from sqlalchemy.orm import Session
+
 from app.agents.base import log_agent_execution
 from app.models import Match, RecoveryCase, User
 from app.notifications.manager import dispatch_notification

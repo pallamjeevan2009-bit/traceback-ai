@@ -1,4 +1,5 @@
 import io
+
 from PIL import Image, ImageDraw
 
 
@@ -547,6 +548,7 @@ def test_organization_and_admin_management_flows(client):
 
 def test_matching_engine_math_unit_cases(client):
     from datetime import datetime, timedelta, timezone
+
     from app.matching.engine import (
         classify_confidence_tier,
         compute_colour_score,
@@ -566,5 +568,32 @@ def test_matching_engine_math_unit_cases(client):
     assert classify_confidence_tier(75.0) == "High Match"
     assert classify_confidence_tier(55.0) == "Possible Match"
     assert classify_confidence_tier(30.0) == "Low Match"
+
+
+def test_vectorized_candidate_retrieval_and_security_headers(client, db_session):
+    from app.ai.embeddings import generate_text_embedding
+    from app.matching.engine import fetch_vector_candidates_local
+    from app.security.rate_limit import DistributedRateLimiter
+
+    # Verify security headers on API responses
+    resp = client.get("/api/public/stats")
+    assert resp.status_code == 200
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    assert "Content-Security-Policy" in resp.headers
+    assert "max-age=15" in (resp.headers.get("Cache-Control") or "")
+
+    # Verify vectorized local top-K candidate lookup returns matches cleanly
+    q_vec = generate_text_embedding("black backpack university library")
+    candidates = fetch_vector_candidates_local(db_session, "lost", q_vec, limit=10)
+    assert isinstance(candidates, list)
+
+    # Verify rate limiter enforces ceiling and isolates keys
+    limiter = DistributedRateLimiter(max_requests=2, window_seconds=60)
+    assert limiter.is_allowed("ip1:test") is True
+    assert limiter.is_allowed("ip1:test") is True
+    assert limiter.is_allowed("ip1:test") is False
+    assert limiter.is_allowed("ip2:test") is True
+
 
 

@@ -24,7 +24,13 @@ export function OrganizationDashboard() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    api.get<OrganizationDashboardData>("/api/organizations/dashboard").then((res) => {
+      if (active) setData(res.data);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const createOrg = async (e: React.FormEvent) => {

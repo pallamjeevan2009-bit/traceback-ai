@@ -1,5 +1,6 @@
 import os
 import tempfile
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -13,8 +14,8 @@ os.environ["USE_CELERY"] = "false"
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["RATE_LIMIT_PER_MINUTE"] = "1000"
 
-from app.database.session import Base, get_db  # noqa: E402
 from app.database.seed import seed_database  # noqa: E402
+from app.database.session import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 test_engine = create_engine(

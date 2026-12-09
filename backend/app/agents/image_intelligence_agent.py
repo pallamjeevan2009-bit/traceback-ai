@@ -1,5 +1,7 @@
 from typing import Any
+
 from sqlalchemy.orm import Session
+
 from app.agents.base import log_agent_execution
 from app.ai.embeddings import generate_image_embedding
 from app.ai.vision import analyze_item_image

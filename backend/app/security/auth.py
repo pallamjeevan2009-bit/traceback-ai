@@ -1,8 +1,10 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-import uuid
+
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+
 from app.core.config import get_settings
 
 pwd_context = CryptContext(schemes=["argon2", "bcrypt"], deprecated="auto")

@@ -3,9 +3,11 @@ import os
 import uuid
 from pathlib import Path
 from typing import Optional
+
 import httpx
 from fastapi import HTTPException, UploadFile, status
 from PIL import Image, ImageFilter
+
 from app.core.config import get_settings
 
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}

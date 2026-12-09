@@ -1,7 +1,9 @@
-from datetime import datetime, timedelta, timezone
 import secrets
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
+
 from app.database.session import get_db
 from app.models import Organization, RevokedToken, User
 from app.notifications.manager import send_email_notification

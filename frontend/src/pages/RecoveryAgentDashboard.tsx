@@ -23,7 +23,18 @@ export function RecoveryAgentDashboard() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    api
+      .get<RecoveryCase[]>("/api/recovery")
+      .then((res) => {
+        if (active) setCases(res.data);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const closedCount = cases.filter((c) => c.recovery_status === "Case Closed").length;

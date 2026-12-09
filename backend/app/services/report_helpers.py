@@ -1,7 +1,9 @@
 from datetime import datetime
-from typing import Iterable, Optional
+from typing import Iterable
+
 from fastapi import BackgroundTasks, HTTPException, UploadFile
 from sqlalchemy.orm import Session
+
 from app.agents.orchestrator import AgentOrchestrator
 from app.models import ItemImage
 from app.services.storage import StorageService
