@@ -96,6 +96,7 @@ export function Navbar() {
           className="rounded-lg p-2 text-slate-600 md:hidden"
           onClick={() => setMobileOpen((o) => !o)}
           aria-label="Toggle Menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>

@@ -5,7 +5,8 @@ from app.agents.base import log_agent_execution
 from app.ai.embeddings import generate_text_embedding
 from app.ai.gemini_client import GeminiClient
 from app.ai.vision import CATEGORIES
-from app.models import FoundItem, ItemEmbedding, LostItem
+from app.models import FoundItem, LostItem
+from app.services.embeddings_store import upsert_item_embedding
 
 
 class ReportAnalysisAgent:
@@ -71,23 +72,12 @@ class ReportAnalysisAgent:
 
             # Generate and store semantic text embedding
             text_vec = generate_text_embedding(full_text)
-            emb = (
-                db.query(ItemEmbedding)
-                .filter(
-                    ItemEmbedding.report_type == report_type,
-                    ItemEmbedding.report_id == report.id,
-                )
-                .first()
+            upsert_item_embedding(
+                db,
+                report_type,
+                report.id,
+                text_embedding=text_vec,
             )
-            if not emb:
-                emb = ItemEmbedding(
-                    report_type=report_type,
-                    report_id=report.id,
-                    text_embedding=text_vec,
-                )
-                db.add(emb)
-            else:
-                emb.text_embedding = text_vec
             db.commit()
             return extracted
 

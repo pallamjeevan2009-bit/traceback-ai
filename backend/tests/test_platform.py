@@ -422,3 +422,149 @@ def test_report_updates_admin_manual_review_and_recovery_cancellation(client):
     assert cancel.status_code == 200
     assert cancel.json()["recovery_status"] == "Cancelled"
 
+
+def test_auth_lifecycle_logout_email_verify_and_password_reset(client, db_session):
+    from app.models import User
+
+    reg = register_and_login(client, "lifecycle.user@university.edu", "Lifecycle User")
+    token = reg["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Update profile & request deletion
+    prof = client.put("/api/auth/me", headers=headers, json={"full_name": "Lifecycle Updated", "phone": "+1-555-8888"})
+    assert prof.status_code == 200
+    assert prof.json()["full_name"] == "Lifecycle Updated"
+
+    del_req = client.post("/api/auth/request-deletion", headers=headers)
+    assert del_req.status_code == 200
+
+    # Verify email using DB verification_token
+    u = db_session.query(User).filter(User.email == "lifecycle.user@university.edu").first()
+    verif_tok = u.verification_token
+
+    ver = client.post("/api/auth/verify-email", json={"token": verif_tok})
+    assert ver.status_code == 200
+
+    # Forgot & Reset Password
+    fg = client.post("/api/auth/forgot-password", json={"email": "lifecycle.user@university.edu"})
+    assert fg.status_code == 200
+
+    db_session.expire_all()
+    u = db_session.query(User).filter(User.email == "lifecycle.user@university.edu").first()
+    reset_tok = u.reset_token
+
+    rp = client.post("/api/auth/reset-password", json={"token": reset_tok, "new_password": "NewPassword999!"})
+    assert rp.status_code == 200
+
+    # Logout revokes current JWT token
+    lo = client.post("/api/auth/logout", headers=headers)
+    assert lo.status_code == 200
+    assert client.get("/api/auth/me", headers=headers).status_code == 401
+
+    # Login with new password works
+    new_login = client.post(
+        "/api/auth/login",
+        json={"email": "lifecycle.user@university.edu", "password": "NewPassword999!"},
+    )
+    assert new_login.status_code == 200
+
+
+def test_privacy_redaction_and_pii_sanitization(client):
+    finder = register_and_login(client, "id.finder@university.edu", "ID Finder")
+    finder_h = {"Authorization": f"Bearer {finder['access_token']}"}
+    viewer = register_and_login(client, "public.viewer@university.edu", "Public Viewer")
+    viewer_h = {"Authorization": f"Bearer {viewer['access_token']}"}
+
+    id_img = make_test_image_bytes(color=(210, 220, 235), accent=(30, 60, 120))
+    resp = client.post(
+        "/api/found-items",
+        headers=finder_h,
+        data={
+            "item_name": "Student Identity Card",
+            "category": "Identity Cards",
+            "description": "Found ID card, contact me at finder.personal@example.com or 555-234-5678",
+            "colour": "White",
+            "private_features": "ID number 987654321 belongs to John Doe",
+            "found_location": "Student Union",
+            "city": "Metro City",
+            "storage_location": "Security Safe 9",
+            "found_at": "2026-12-09T11:00:00Z",
+            "run_sync": "true",
+        },
+        files=[("images", ("id_card.jpg", io.BytesIO(id_img), "image/jpeg"))],
+    )
+    assert resp.status_code == 201
+    created = resp.json()
+    assert created["images"][0]["is_redacted"] is True
+
+    public_view = client.get(f"/api/found-items/{created['id']}", headers=viewer_h).json()
+    assert "[REDACTED-EMAIL]" in public_view["description"]
+    assert "[REDACTED-PHONE]" in public_view["description"]
+    assert public_view["private_features"] is None
+    assert "Safe 9" not in public_view["storage_location"]
+
+
+def test_organization_and_admin_management_flows(client):
+    mgr = register_and_login(client, "new.mgr@airport.org", "Airport Manager", role="org_manager")
+    mgr_h = {"Authorization": f"Bearer {mgr['access_token']}"}
+    staff = register_and_login(client, "new.staff@airport.org", "Airport Staff", role="user")
+    admin_login = client.post(
+        "/api/auth/login",
+        json={"email": "admin@traceback.ai", "password": "Password123!"},
+    ).json()
+    admin_h = {"Authorization": f"Bearer {admin_login['access_token']}"}
+
+    org = client.post(
+        "/api/organizations",
+        headers=mgr_h,
+        json={
+            "organization_name": "Metro International Airport",
+            "organization_type": "airport",
+            "address": "Terminal 1",
+            "city": "Metro City",
+            "contact_email": "lost@metroairport.org",
+        },
+    )
+    assert org.status_code == 201
+
+    assign = client.post(f"/api/organizations/staff/{staff['user']['id']}", headers=mgr_h)
+    assert assign.status_code == 200
+
+    dash = client.get("/api/organizations/dashboard", headers=mgr_h)
+    assert dash.status_code == 200
+    assert dash.json()["stats"]["staff_count"] >= 2
+
+    # Admin category CRUD + user toggle
+    cat = client.post("/api/admin/categories", headers=admin_h, json={"name": "Musical Instruments", "description": "Guitars, cases"})
+    assert cat.status_code == 201
+    cat_id = cat.json()["id"]
+    assert client.delete(f"/api/admin/categories/{cat_id}", headers=admin_h).status_code == 200
+
+    toggle = client.put(f"/api/admin/users/{staff['user']['id']}/toggle-active", headers=admin_h)
+    assert toggle.status_code == 200
+    assert toggle.json()["is_active"] is False
+
+
+def test_matching_engine_math_unit_cases(client):
+    from datetime import datetime, timedelta, timezone
+    from app.matching.engine import (
+        classify_confidence_tier,
+        compute_colour_score,
+        compute_time_score,
+        haversine_km,
+    )
+
+    assert haversine_km(40.7128, -74.0060, 40.7128, -74.0060) == 0.0
+    assert compute_colour_score("black", "charcoal") >= 70.0
+    assert compute_colour_score("black", "yellow") < 30.0
+
+    t0 = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
+    assert compute_time_score(t0, t0 + timedelta(hours=2)) == 100.0
+    assert compute_time_score(t0, t0 - timedelta(days=5)) == 15.0
+
+    assert classify_confidence_tier(90.0) == "Very High Match"
+    assert classify_confidence_tier(75.0) == "High Match"
+    assert classify_confidence_tier(55.0) == "Possible Match"
+    assert classify_confidence_tier(30.0) == "Low Match"
+
+

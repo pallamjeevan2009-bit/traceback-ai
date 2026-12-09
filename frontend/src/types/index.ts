@@ -180,6 +180,124 @@ export interface NotificationItem {
   created_at: string;
 }
 
+export interface AiImagePreview {
+  object_type: string;
+  suggested_category: string;
+  primary_color: string;
+  secondary_colors?: string[];
+  brand_or_logo?: string | null;
+  shape: string;
+  distinctive_characteristics?: string[];
+  visible_text_ocr?: string | null;
+  condition_notes?: string;
+  analysis_source: string;
+}
+
+export interface ReportSubmissionResponse {
+  id: string;
+  report_code: string;
+  ai_pipeline_dispatch: string;
+}
+
+export interface AdminDashboardData {
+  kpis: {
+    total_users: number;
+    total_lost_reports: number;
+    total_found_reports: number;
+    total_matches: number;
+    total_recovered: number;
+    pending_verifications: number;
+    fraud_alerts: number;
+    active_recoveries: number;
+    recovery_rate: number;
+    match_conversion_rate: number;
+    avg_recovery_hours: number;
+    total_reports: number;
+  };
+  charts: {
+    by_category: { category: string; lost: number; found: number }[];
+    monthly_trends: { month: string; lost: number; found: number; recovered: number }[];
+  };
+}
+
+export interface AdminReportSummary {
+  id: string;
+  report_code: string;
+  item_name: string;
+  category: string;
+  colour: string;
+  location: string;
+  storage_location?: string;
+  city: string;
+  status: string;
+  created_at: string;
+}
+
+export interface AdminMatchSummary {
+  id: string;
+  lost_item_name: string;
+  lost_report_code: string;
+  found_item_name: string;
+  found_report_code: string;
+  overall_score: number;
+  confidence_tier: string;
+  status: string;
+  created_at: string;
+}
+
+export interface FraudAlertItem {
+  id: string;
+  user_id: string;
+  user_email?: string | null;
+  report_type?: string | null;
+  report_id?: string | null;
+  risk_level: string;
+  reason: string;
+  review_status: string;
+  created_at: string;
+}
+
+export interface AgentLogItem {
+  id: string;
+  agent_name: string;
+  action: string;
+  input_reference?: string | null;
+  output_summary?: string | null;
+  execution_status: string;
+  execution_time_ms: number;
+  created_at: string;
+}
+
+export interface CategoryItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  is_active: boolean;
+}
+
+export interface OrganizationDashboardData {
+  organization: Organization | null;
+  stats: {
+    total_reports: number;
+    items_in_custody: number;
+    pending_claims: number;
+    successful_recoveries: number;
+    staff_count: number;
+  };
+  location_analytics: { location: string; reports: number }[];
+  staff: User[];
+  custody_items: {
+    id: string;
+    report_code: string;
+    item_name: string;
+    category: string;
+    found_location: string;
+    storage_location: string;
+    status: string;
+    found_at: string;
+  }[];
+}
+
 export const ITEM_CATEGORIES = [
   "Mobile Phones",
   "Laptops",

@@ -12,7 +12,9 @@ export function NotificationBell() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-50 hover:text-navy-900"
-        aria-label="Notifications"
+        aria-label={`Notifications (${unreadCount} unread)`}
+        aria-expanded={open}
+        aria-haspopup="true"
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (

@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from app.agents.base import log_agent_execution
 from app.ai.embeddings import generate_image_embedding
 from app.ai.vision import analyze_item_image
-from app.models import FoundItem, ItemEmbedding, ItemImage, LostItem
+from app.models import FoundItem, ItemImage, LostItem
+from app.services.embeddings_store import upsert_item_embedding
 from app.services.storage import StorageService
 
 
@@ -69,23 +70,12 @@ class ImageIntelligenceAgent:
                     aggregated_traits.append(str(tr))
 
             if primary_embedding is not None:
-                emb_row = (
-                    db.query(ItemEmbedding)
-                    .filter(
-                        ItemEmbedding.report_type == report_type,
-                        ItemEmbedding.report_id == report.id,
-                    )
-                    .first()
+                upsert_item_embedding(
+                    db,
+                    report_type,
+                    report.id,
+                    image_embedding=primary_embedding,
                 )
-                if not emb_row:
-                    emb_row = ItemEmbedding(
-                        report_type=report_type,
-                        report_id=report.id,
-                        image_embedding=primary_embedding,
-                    )
-                    db.add(emb_row)
-                else:
-                    emb_row.image_embedding = primary_embedding
 
             existing_ai = dict(report.ai_extracted_features or {})
             existing_ai["image_analysis_source"] = source

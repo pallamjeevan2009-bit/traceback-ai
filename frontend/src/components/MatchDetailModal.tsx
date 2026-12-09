@@ -1,6 +1,7 @@
 import { X, Sparkles, ShieldAlert, CheckCircle2, ArrowRight } from "lucide-react";
 import { getImageUrl } from "../services/api";
 import type { MatchRecord } from "../types";
+import { ModalShell } from "./ModalShell";
 
 export function MatchDetailModal({
   match,
@@ -26,8 +27,7 @@ export function MatchDetailModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+    <ModalShell titleId="match-modal-title" onClose={onClose} maxWidthClass="max-w-3xl">
         <div className="flex items-start justify-between border-b border-slate-100 pb-4">
           <div>
             <div className="flex items-center gap-2">
@@ -38,11 +38,16 @@ export function MatchDetailModal({
                 {match.status}
               </span>
             </div>
-            <h2 className="mt-2 text-xl font-bold text-navy-900">
+            <h2 id="match-modal-title" className="mt-2 text-xl font-bold text-navy-900">
               AI Match Analysis: {match.lost_item.item_name} ↔ {match.found_item.item_name}
             </h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close match details"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -150,7 +155,6 @@ export function MatchDetailModal({
             </button>
           )}
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

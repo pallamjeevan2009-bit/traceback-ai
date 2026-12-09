@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { ShieldCheck, X, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { api } from "../services/api";
 import type { VerificationRecord } from "../types";
+import { getErrorMessage } from "../utils/errors";
+import { ModalShell } from "./ModalShell";
+import { AlertBanner } from "./UiPrimitives";
 
 export function VerificationModal({
   verification,
@@ -41,84 +44,93 @@ export function VerificationModal({
       const res = await api.post<VerificationRecord>(`/api/verification/${current.id}/submit`, payload);
       setCurrent(res.data);
       onUpdated(res.data);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Failed to submit verification answers.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to submit verification answers."));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-        <div className="flex items-start justify-between border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-xl bg-blue-50 p-2 text-blue-700">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-navy-900">Ownership Verification</h2>
-              <p className="text-xs text-slate-500">
-                Attempt {current.attempts} of {current.max_attempts} · Status:{" "}
-                <span className="font-semibold text-slate-800">{current.verification_status}</span>
-              </p>
-            </div>
+    <ModalShell titleId="verification-modal-title" onClose={onClose} maxWidthClass="max-w-2xl">
+      <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="rounded-xl bg-blue-50 p-2 text-blue-700">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
-            <X className="h-5 w-5" />
-          </button>
+          <div>
+            <h2 id="verification-modal-title" className="text-lg font-bold text-navy-900">
+              Ownership Verification
+            </h2>
+            <p className="text-xs text-slate-500">
+              Attempt {current.attempts} of {current.max_attempts} · Status:{" "}
+              <span className="font-semibold text-slate-800">{current.verification_status}</span>
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close ownership verification modal"
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
-        {current.verification_status === "Verification Successful" && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-            <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-              Ownership Verified! ({current.confidence_score?.toFixed(1)}% confidence)
-            </div>
-            <p className="mt-1 text-xs">
-              A Recovery Case has been automatically initiated. Open Recovery Tracking to coordinate your handover.
-            </p>
+      {current.verification_status === "Verification Successful" && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900" role="status">
+          <div className="flex items-center gap-2 font-bold">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+            Ownership Verified! ({current.confidence_score?.toFixed(1)}% confidence)
           </div>
-        )}
+          <p className="mt-1 text-xs">
+            A Recovery Case has been automatically initiated. Open Recovery Tracking to coordinate your handover.
+          </p>
+        </div>
+      )}
 
-        {current.verification_status === "Manual Review Required" && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <div className="flex items-center gap-2 font-bold">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              Escalated for Human Review
-            </div>
-            <p className="mt-1 text-xs">
-              Confidence score was borderline ({current.confidence_score?.toFixed(1)}%). An administrator will review your claim shortly.
-            </p>
+      {current.verification_status === "Manual Review Required" && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+          <div className="flex items-center gap-2 font-bold">
+            <AlertTriangle className="h-5 w-5 text-amber-600" aria-hidden="true" />
+            Escalated for Human Review
           </div>
-        )}
+          <p className="mt-1 text-xs">
+            Confidence score was borderline ({current.confidence_score?.toFixed(1)}%). An administrator will review your claim shortly.
+          </p>
+        </div>
+      )}
 
-        {current.verification_status === "Verification Failed" && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-            <div className="font-bold">Verification Failed</div>
-            <p className="mt-1 text-xs">
-              Your answers did not match the protected reference details. Flagged for security audit.
-            </p>
-          </div>
-        )}
+      {current.verification_status === "Verification Failed" && (
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
+          <div className="font-bold">Verification Failed</div>
+          <p className="mt-1 text-xs">
+            Your answers did not match the protected reference details. Flagged for security audit.
+          </p>
+        </div>
+      )}
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-            {error}
-          </div>
-        )}
+      {error && (
+        <div className="mt-4">
+          <AlertBanner message={error} variant="error" />
+        </div>
+      )}
 
-        {!isFinal && (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <p className="text-xs text-slate-600">
-              Answer these private questions generated by the Ownership Verification Agent. Hidden found-item details are never revealed prior to verification.
-            </p>
-            {current.questions.map((q, index) => (
+      {!isFinal && (
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <p className="text-xs text-slate-600">
+            Answer these private questions generated by the Ownership Verification Agent. Hidden found-item details are never revealed prior to verification.
+          </p>
+          {current.questions.map((q, index) => {
+            const inputId = `verif-q-${q.id}`;
+            return (
               <div key={q.id}>
-                <label className="block text-sm font-semibold text-slate-800">
+                <label htmlFor={inputId} className="block text-sm font-semibold text-slate-800">
                   {index + 1}. {q.question}
                 </label>
                 <textarea
+                  id={inputId}
                   rows={2}
                   required
                   value={answers[q.id] || ""}
@@ -127,26 +139,26 @@ export function VerificationModal({
                   className="input-field mt-1.5"
                 />
               </div>
-            ))}
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={onClose} className="btn-secondary">
-                Cancel
-              </button>
-              <button type="submit" disabled={submitting} className="btn-primary">
-                {submitting ? "Evaluating Answers..." : "Submit Verification"}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {isFinal && (
-          <div className="mt-5 flex justify-end">
-            <button type="button" onClick={onClose} className="btn-primary">
-              Done
+            );
+          })}
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={submitting} className="btn-primary">
+              {submitting ? "Evaluating Answers..." : "Submit Verification"}
             </button>
           </div>
-        )}
-      </div>
-    </div>
+        </form>
+      )}
+
+      {isFinal && (
+        <div className="mt-5 flex justify-end">
+          <button type="button" onClick={onClose} className="btn-primary">
+            Done
+          </button>
+        </div>
+      )}
+    </ModalShell>
   );
 }

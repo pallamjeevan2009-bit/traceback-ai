@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -23,9 +23,20 @@ import {
   XCircle,
 } from "lucide-react";
 import { RecoveryTrackerModal } from "../components/RecoveryTrackerModal";
+import { EmptyState, KpiCard, StatusBadge } from "../components/UiPrimitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
-import type { RecoveryCase, VerificationRecord } from "../types";
+import type {
+  AdminDashboardData,
+  AdminMatchSummary,
+  AdminReportSummary,
+  AgentLogItem,
+  CategoryItem,
+  FraudAlertItem,
+  RecoveryCase,
+  User,
+  VerificationRecord,
+} from "../types";
 
 type AdminTab =
   | "analytics"
@@ -41,32 +52,32 @@ type AdminTab =
 export function AdminDashboard() {
   const { user } = useAuth();
   const [tab, setTab] = useState<AdminTab>("analytics");
-  const [dashboard, setDashboard] = useState<any>(null);
-  const [users, setUsers] = useState<any[]>([]);
-  const [reports, setReports] = useState<{ lost_items: any[]; found_items: any[] }>({
+  const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [reports, setReports] = useState<{ lost_items: AdminReportSummary[]; found_items: AdminReportSummary[] }>({
     lost_items: [],
     found_items: [],
   });
-  const [matches, setMatches] = useState<any[]>([]);
+  const [matches, setMatches] = useState<AdminMatchSummary[]>([]);
   const [verifications, setVerifications] = useState<VerificationRecord[]>([]);
-  const [fraudAlerts, setFraudAlerts] = useState<any[]>([]);
+  const [fraudAlerts, setFraudAlerts] = useState<FraudAlertItem[]>([]);
   const [recoveries, setRecoveries] = useState<RecoveryCase[]>([]);
-  const [agentLogs, setAgentLogs] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [agentLogs, setAgentLogs] = useState<AgentLogItem[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [newCatName, setNewCatName] = useState("");
   const [activeRecovery, setActiveRecovery] = useState<RecoveryCase | null>(null);
 
   const loadAll = async () => {
     const [d, u, rep, m, v, f, rec, logs, cats] = await Promise.all([
-      api.get("/api/admin/dashboard"),
-      api.get("/api/admin/users"),
-      api.get("/api/admin/reports"),
-      api.get("/api/admin/matches"),
-      api.get("/api/verification"),
-      api.get("/api/admin/fraud-alerts"),
-      api.get("/api/recovery"),
-      api.get("/api/admin/agent-logs"),
-      api.get("/api/admin/categories"),
+      api.get<AdminDashboardData>("/api/admin/dashboard"),
+      api.get<User[]>("/api/admin/users"),
+      api.get<{ lost_items: AdminReportSummary[]; found_items: AdminReportSummary[] }>("/api/admin/reports"),
+      api.get<AdminMatchSummary[]>("/api/admin/matches"),
+      api.get<VerificationRecord[]>("/api/verification"),
+      api.get<FraudAlertItem[]>("/api/admin/fraud-alerts"),
+      api.get<RecoveryCase[]>("/api/recovery"),
+      api.get<AgentLogItem[]>("/api/admin/agent-logs"),
+      api.get<CategoryItem[]>("/api/admin/categories"),
     ]);
     setDashboard(d.data);
     setUsers(u.data);
@@ -114,7 +125,7 @@ export function AdminDashboard() {
     await loadAll();
   };
 
-  const kpis = dashboard?.kpis || {};
+  const kpis = dashboard?.kpis;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -130,28 +141,18 @@ export function AdminDashboard() {
 
       {/* KPI Row */}
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
-        {[
-          { label: "Users", val: kpis.total_users ?? 0, icon: Users },
-          { label: "Lost", val: kpis.total_lost_reports ?? 0, icon: FolderKanban },
-          { label: "Found", val: kpis.total_found_reports ?? 0, icon: FolderKanban },
-          { label: "Matches", val: kpis.total_matches ?? 0, icon: Sparkles },
-          { label: "Recovered", val: kpis.total_recovered ?? 0, icon: CheckCircle2 },
-          { label: "Pending Verif.", val: kpis.pending_verifications ?? 0, icon: Activity },
-          { label: "Fraud Alerts", val: kpis.fraud_alerts ?? 0, icon: ShieldAlert },
-          { label: "Recovery Rate", val: `${kpis.recovery_rate ?? 0}%`, icon: CheckCircle2 },
-        ].map((k) => (
-          <div key={k.label} className="card-surface p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span>{k.label}</span>
-              <k.icon className="h-3.5 w-3.5 text-blue-600" />
-            </div>
-            <div className="mt-1.5 text-xl font-extrabold text-navy-900">{k.val}</div>
-          </div>
-        ))}
+        <KpiCard label="Users" value={kpis?.total_users ?? 0} icon={Users} />
+        <KpiCard label="Lost" value={kpis?.total_lost_reports ?? 0} icon={FolderKanban} />
+        <KpiCard label="Found" value={kpis?.total_found_reports ?? 0} icon={FolderKanban} />
+        <KpiCard label="Matches" value={kpis?.total_matches ?? 0} icon={Sparkles} />
+        <KpiCard label="Recovered" value={kpis?.total_recovered ?? 0} icon={CheckCircle2} valueClassName="text-emerald-700" />
+        <KpiCard label="Pending Verif." value={kpis?.pending_verifications ?? 0} icon={Activity} />
+        <KpiCard label="Fraud Alerts" value={kpis?.fraud_alerts ?? 0} icon={ShieldAlert} valueClassName="text-red-700" />
+        <KpiCard label="Recovery Rate" value={`${kpis?.recovery_rate ?? 0}%`} icon={CheckCircle2} valueClassName="text-blue-700" />
       </div>
 
       {/* Navigation Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <div role="tablist" aria-label="Administrator dashboard sections" className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
           { id: "analytics", label: "System Analytics" },
           { id: "users", label: `Users (${users.length})` },
@@ -166,6 +167,8 @@ export function AdminDashboard() {
           <button
             key={t.id}
             type="button"
+            role="tab"
+            aria-selected={tab === t.id}
             onClick={() => setTab(t.id as AdminTab)}
             className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
               tab === t.id
@@ -178,30 +181,30 @@ export function AdminDashboard() {
         ))}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6" role="tabpanel">
         {tab === "analytics" && (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="card-surface p-5">
                 <span className="text-xs font-semibold text-slate-500">AI Match Conversion Rate</span>
-                <div className="mt-1 text-2xl font-extrabold text-blue-700">{kpis.match_conversion_rate ?? 0}%</div>
+                <div className="mt-1 text-2xl font-extrabold text-blue-700">{kpis?.match_conversion_rate ?? 0}%</div>
               </div>
               <div className="card-surface p-5">
                 <span className="text-xs font-semibold text-slate-500">Successful Recovery Rate</span>
-                <div className="mt-1 text-2xl font-extrabold text-emerald-700">{kpis.recovery_rate ?? 0}%</div>
+                <div className="mt-1 text-2xl font-extrabold text-emerald-700">{kpis?.recovery_rate ?? 0}%</div>
               </div>
               <div className="card-surface p-5">
                 <span className="text-xs font-semibold text-slate-500">Avg. Recovery Time</span>
-                <div className="mt-1 text-2xl font-extrabold text-navy-900">{kpis.avg_recovery_hours ?? 0} hrs</div>
+                <div className="mt-1 text-2xl font-extrabold text-navy-900">{kpis?.avg_recovery_hours ?? 0} hrs</div>
               </div>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="card-surface p-6">
-                <h3 className="text-sm font-bold text-navy-900">Lost vs Found Reports by Category</h3>
+                <h2 className="text-sm font-bold text-navy-900">Lost vs Found Reports by Category</h2>
                 <div className="mt-4 h-72">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dashboard?.charts?.by_category || []}>
+                    <BarChart data={dashboard?.charts.by_category || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                       <XAxis dataKey="category" tick={{ fontSize: 11 }} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
@@ -215,10 +218,10 @@ export function AdminDashboard() {
               </div>
 
               <div className="card-surface p-6">
-                <h3 className="text-sm font-bold text-navy-900">Monthly Report &amp; Recovery Trends</h3>
+                <h2 className="text-sm font-bold text-navy-900">Monthly Report &amp; Recovery Trends</h2>
                 <div className="mt-4 h-72">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={dashboard?.charts?.monthly_trends || []}>
+                    <LineChart data={dashboard?.charts.monthly_trends || []}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                       <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
@@ -254,9 +257,7 @@ export function AdminDashboard() {
                     <td className="px-4 py-3 text-slate-600">{u.email}</td>
                     <td className="px-4 py-3 uppercase font-semibold text-blue-700">{u.role}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-0.5 font-semibold ${u.is_active ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
-                        {u.is_active ? "Active" : "Suspended"}
-                      </span>
+                      <StatusBadge label={u.is_active ? "Active" : "Suspended"} tone={u.is_active ? "emerald" : "red"} />
                     </td>
                     <td className="px-4 py-3">
                       <button
@@ -277,7 +278,7 @@ export function AdminDashboard() {
         {tab === "reports" && (
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="card-surface p-5">
-              <h3 className="font-bold text-navy-900">Lost Reports ({reports.lost_items.length})</h3>
+              <h2 className="font-bold text-navy-900">Lost Reports ({reports.lost_items.length})</h2>
               <div className="mt-3 space-y-2">
                 {reports.lost_items.map((r) => (
                   <div key={r.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs flex justify-between">
@@ -291,7 +292,7 @@ export function AdminDashboard() {
               </div>
             </div>
             <div className="card-surface p-5">
-              <h3 className="font-bold text-navy-900">Found Reports ({reports.found_items.length})</h3>
+              <h2 className="font-bold text-navy-900">Found Reports ({reports.found_items.length})</h2>
               <div className="mt-3 space-y-2">
                 {reports.found_items.map((r) => (
                   <div key={r.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs flex justify-between">
@@ -339,9 +340,7 @@ export function AdminDashboard() {
             {verifications.map((v) => (
               <div key={v.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                    {v.verification_status}
-                  </span>
+                  <StatusBadge label={v.verification_status} tone="blue" />
                   <p className="mt-1 text-xs text-slate-600">
                     Confidence: {v.confidence_score?.toFixed(1) ?? "N/A"}% · Attempts: {v.attempts}/{v.max_attempts}
                   </p>
@@ -354,7 +353,7 @@ export function AdminDashboard() {
                       onClick={() => reviewVerification(v.id, "approve")}
                       className="btn-primary bg-emerald-700 hover:bg-emerald-800 text-xs"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Approve
                     </button>
                     <button
@@ -362,7 +361,7 @@ export function AdminDashboard() {
                       onClick={() => reviewVerification(v.id, "reject")}
                       className="btn-secondary text-red-600 text-xs"
                     >
-                      <XCircle className="h-3.5 w-3.5" />
+                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                       Reject
                     </button>
                   </div>
@@ -375,16 +374,14 @@ export function AdminDashboard() {
         {tab === "fraud" && (
           <div className="space-y-3">
             {fraudAlerts.length === 0 ? (
-              <div className="card-surface p-10 text-center text-sm text-slate-500">No fraud alerts detected.</div>
+              <EmptyState message="No fraud alerts detected." />
             ) : (
               fraudAlerts.map((a) => (
                 <div key={a.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
                   <div className="flex items-start gap-3">
-                    <AlertTriangle className="mt-0.5 h-5 w-5 text-red-600" />
+                    <AlertTriangle className="mt-0.5 h-5 w-5 text-red-600" aria-hidden="true" />
                     <div>
-                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold uppercase text-red-700">
-                        {a.risk_level} risk · {a.review_status}
-                      </span>
+                      <StatusBadge label={`${a.risk_level} risk · ${a.review_status}`} tone="red" />
                       <p className="mt-1 text-sm font-semibold text-navy-900">{a.reason}</p>
                       <p className="text-xs text-slate-500">User: {a.user_email || a.user_id}</p>
                     </div>
@@ -420,7 +417,11 @@ export function AdminDashboard() {
         {tab === "categories" && (
           <div className="card-surface p-6 space-y-4">
             <form onSubmit={addCategory} className="flex gap-2 max-w-md">
+              <label htmlFor="admin-new-cat" className="sr-only">
+                New category name
+              </label>
               <input
+                id="admin-new-cat"
                 type="text"
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
@@ -435,7 +436,12 @@ export function AdminDashboard() {
               {categories.map((c) => (
                 <div key={c.id} className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs">
                   <span className="font-semibold text-navy-900">{c.name}</span>
-                  <button type="button" onClick={() => deleteCategory(c.id)} className="text-red-600 hover:text-red-700">
+                  <button
+                    type="button"
+                    aria-label={`Delete category ${c.name}`}
+                    onClick={() => deleteCategory(c.id)}
+                    className="text-red-600 hover:text-red-700"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -464,9 +470,10 @@ export function AdminDashboard() {
                     <td className="px-4 py-2.5 text-slate-700">{l.action}</td>
                     <td className="px-4 py-2.5 font-mono text-slate-500">{l.input_reference}</td>
                     <td className="px-4 py-2.5">
-                      <span className={`rounded-full px-2 py-0.5 font-semibold ${l.execution_status === "success" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
-                        {l.execution_status}
-                      </span>
+                      <StatusBadge
+                        label={l.execution_status}
+                        tone={l.execution_status === "success" ? "emerald" : "red"}
+                      />
                     </td>
                     <td className="px-4 py-2.5 text-slate-600">{l.execution_time_ms} ms</td>
                     <td className="px-4 py-2.5 text-slate-400">{new Date(l.created_at).toLocaleString()}</td>

@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Lock, UploadCloud } from "lucide-react";
+import { AlertBanner } from "../components/UiPrimitives";
 import { api } from "../services/api";
-import { ITEM_CATEGORIES, type Organization } from "../types";
+import { ITEM_CATEGORIES, type Organization, type ReportSubmissionResponse } from "../types";
+import { getErrorMessage } from "../utils/errors";
 
 export function ReportFoundPage() {
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedReport, setSubmittedReport] = useState<any | null>(null);
+  const [submittedReport, setSubmittedReport] = useState<ReportSubmissionResponse | null>(null);
 
   const [form, setForm] = useState({
     item_name: "",
@@ -55,10 +57,10 @@ export function ReportFoundPage() {
       if (form.organization_id) fd.append("organization_id", form.organization_id);
       files.forEach((f) => fd.append("images", f));
 
-      const res = await api.post("/api/found-items", fd);
+      const res = await api.post<ReportSubmissionResponse>("/api/found-items", fd);
       setSubmittedReport(res.data);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Failed to submit found item report.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to submit found item report."));
     } finally {
       setSubmitting(false);
     }
@@ -67,9 +69,9 @@ export function ReportFoundPage() {
   if (submittedReport) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14">
-        <div className="card-surface p-8 text-center">
+        <div className="card-surface p-8 text-center" role="status">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-8 w-8" />
+            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <h1 className="mt-4 text-2xl font-bold text-navy-900">Found Item Logged Securely</h1>
           <p className="mt-2 text-sm text-slate-600">
@@ -100,16 +102,17 @@ export function ReportFoundPage() {
         </p>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-            {error}
+          <div className="mt-4">
+            <AlertBanner message={error} variant="error" />
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Found Item Name *</label>
+              <label htmlFor="found-item-name" className="block text-xs font-semibold text-slate-700">Found Item Name *</label>
               <input
+                id="found-item-name"
                 type="text"
                 required
                 value={form.item_name}
@@ -119,8 +122,9 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Category *</label>
+              <label htmlFor="found-category" className="block text-xs font-semibold text-slate-700">Category *</label>
               <select
+                id="found-category"
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="input-field mt-1"
@@ -133,8 +137,9 @@ export function ReportFoundPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">General Public Description *</label>
+            <label htmlFor="found-description" className="block text-xs font-semibold text-slate-700">General Public Description *</label>
             <textarea
+              id="found-description"
               rows={2}
               required
               minLength={5}
@@ -147,14 +152,15 @@ export function ReportFoundPage() {
 
           <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-              <Lock className="h-4 w-4 text-amber-700" />
+              <Lock className="h-4 w-4 text-amber-700" aria-hidden="true" />
               Encrypted Ownership Verification Secrets (Never Shown Publicly)
             </div>
             <div>
-              <label className="block text-xs font-semibold text-amber-900">
+              <label htmlFor="found-private-features" className="block text-xs font-semibold text-amber-900">
                 Private Identifying Features *
               </label>
               <textarea
+                id="found-private-features"
                 rows={2}
                 required
                 minLength={3}
@@ -165,10 +171,11 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-amber-900">
+              <label htmlFor="found-storage-location" className="block text-xs font-semibold text-amber-900">
                 Current Storage Location * (Restricted)
               </label>
               <input
+                id="found-storage-location"
                 type="text"
                 required
                 value={form.storage_location}
@@ -181,8 +188,9 @@ export function ReportFoundPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Primary Colour *</label>
+              <label htmlFor="found-colour" className="block text-xs font-semibold text-slate-700">Primary Colour *</label>
               <input
+                id="found-colour"
                 type="text"
                 required
                 value={form.colour}
@@ -192,8 +200,9 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Brand (Optional)</label>
+              <label htmlFor="found-brand" className="block text-xs font-semibold text-slate-700">Brand (Optional)</label>
               <input
+                id="found-brand"
                 type="text"
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
@@ -201,8 +210,9 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Item Condition</label>
+              <label htmlFor="found-condition" className="block text-xs font-semibold text-slate-700">Item Condition</label>
               <select
+                id="found-condition"
                 value={form.item_condition}
                 onChange={(e) => setForm({ ...form, item_condition: e.target.value })}
                 className="input-field mt-1"
@@ -217,8 +227,9 @@ export function ReportFoundPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Found Date *</label>
+              <label htmlFor="found-date" className="block text-xs font-semibold text-slate-700">Found Date *</label>
               <input
+                id="found-date"
                 type="date"
                 required
                 value={form.found_date}
@@ -227,8 +238,9 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Found Time *</label>
+              <label htmlFor="found-time" className="block text-xs font-semibold text-slate-700">Found Time *</label>
               <input
+                id="found-time"
                 type="time"
                 required
                 value={form.found_time}
@@ -240,8 +252,9 @@ export function ReportFoundPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Found Location *</label>
+              <label htmlFor="found-location" className="block text-xs font-semibold text-slate-700">Found Location *</label>
               <input
+                id="found-location"
                 type="text"
                 required
                 value={form.found_location}
@@ -251,8 +264,9 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">City *</label>
+              <label htmlFor="found-city" className="block text-xs font-semibold text-slate-700">City *</label>
               <input
+                id="found-city"
                 type="text"
                 required
                 value={form.city}
@@ -262,8 +276,9 @@ export function ReportFoundPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Organization / Event</label>
+              <label htmlFor="found-org" className="block text-xs font-semibold text-slate-700">Organization / Event</label>
               <select
+                id="found-org"
                 value={form.organization_id}
                 onChange={(e) => setForm({ ...form, organization_id: e.target.value })}
                 className="input-field mt-1"
@@ -277,18 +292,22 @@ export function ReportFoundPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Upload Photos (Optional, up to 5)</label>
-            <label className="mt-1 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-500">
-              <UploadCloud className="h-8 w-8 text-blue-600" />
+            <label htmlFor="found-images" className="block text-xs font-semibold text-slate-700">Upload Photos (Optional, up to 5)</label>
+            <label
+              htmlFor="found-images"
+              className="mt-1 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-500"
+            >
+              <UploadCloud className="h-8 w-8 text-blue-600" aria-hidden="true" />
               <span className="mt-2 text-xs font-semibold text-slate-700">
                 {files.length > 0 ? `${files.length} image(s) selected` : "Click to upload JPEG, PNG, or WEBP"}
               </span>
               <input
+                id="found-images"
                 type="file"
                 multiple
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 5))}
-                className="hidden"
+                className="sr-only"
               />
             </label>
           </div>

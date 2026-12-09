@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     FRONTEND_URL: str = "http://localhost:5173"
-    CORS_ORIGINS: str = "*"
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     DATABASE_URL: str = _default_database_url()
 
@@ -82,9 +82,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> List[str]:
         origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
-        vercel_url = os.environ.get("VERCEL_URL")
-        if vercel_url and f"https://{vercel_url}" not in origins:
-            origins.append(f"https://{vercel_url}")
+        for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key)
+            if host and f"https://{host}" not in origins:
+                origins.append(f"https://{host}")
         return origins
 
     @property

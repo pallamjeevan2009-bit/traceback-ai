@@ -1,17 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, CheckCircle2, Sparkles, UploadCloud } from "lucide-react";
+import { AlertBanner } from "../components/UiPrimitives";
 import { api } from "../services/api";
-import { ITEM_CATEGORIES, type Organization } from "../types";
+import {
+  ITEM_CATEGORIES,
+  type AiImagePreview,
+  type Organization,
+  type ReportSubmissionResponse,
+} from "../types";
+import { getErrorMessage } from "../utils/errors";
 
 export function ReportLostPage() {
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [files, setFiles] = useState<File[]>([]);
-  const [aiPreview, setAiPreview] = useState<Record<string, any> | null>(null);
+  const [aiPreview, setAiPreview] = useState<AiImagePreview | null>(null);
   const [analyzingPreview, setAnalyzingPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedReport, setSubmittedReport] = useState<any | null>(null);
+  const [submittedReport, setSubmittedReport] = useState<ReportSubmissionResponse | null>(null);
 
   const [form, setForm] = useState({
     item_name: "",
@@ -42,7 +49,7 @@ export function ReportLostPage() {
         fd.append("file", selected[0]);
         if (form.item_name) fd.append("item_name", form.item_name);
         if (form.category) fd.append("category", form.category);
-        const res = await api.post("/api/ai/preview-image", fd);
+        const res = await api.post<AiImagePreview>("/api/ai/preview-image", fd);
         setAiPreview(res.data);
         if (!form.colour && res.data.primary_color) {
           setForm((prev) => ({ ...prev, colour: res.data.primary_color }));
@@ -76,10 +83,10 @@ export function ReportLostPage() {
       if (form.organization_id) fd.append("organization_id", form.organization_id);
       files.forEach((f) => fd.append("images", f));
 
-      const res = await api.post("/api/lost-items", fd);
+      const res = await api.post<ReportSubmissionResponse>("/api/lost-items", fd);
       setSubmittedReport(res.data);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Failed to submit lost item report.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to submit lost item report."));
     } finally {
       setSubmitting(false);
     }
@@ -88,9 +95,9 @@ export function ReportLostPage() {
   if (submittedReport) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14">
-        <div className="card-surface p-8 text-center">
+        <div className="card-surface p-8 text-center" role="status">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-8 w-8" />
+            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <h1 className="mt-4 text-2xl font-bold text-navy-900">Lost Item Report Confirmed</h1>
           <p className="mt-2 text-sm text-slate-600">
@@ -121,16 +128,17 @@ export function ReportLostPage() {
         </p>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-            {error}
+          <div className="mt-4">
+            <AlertBanner message={error} variant="error" />
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Item Name *</label>
+              <label htmlFor="lost-item-name" className="block text-xs font-semibold text-slate-700">Item Name *</label>
               <input
+                id="lost-item-name"
                 type="text"
                 required
                 value={form.item_name}
@@ -140,8 +148,9 @@ export function ReportLostPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Category *</label>
+              <label htmlFor="lost-category" className="block text-xs font-semibold text-slate-700">Category *</label>
               <select
+                id="lost-category"
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="input-field mt-1"
@@ -154,8 +163,9 @@ export function ReportLostPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Detailed Description *</label>
+            <label htmlFor="lost-description" className="block text-xs font-semibold text-slate-700">Detailed Description *</label>
             <textarea
+              id="lost-description"
               rows={3}
               required
               minLength={5}
@@ -168,8 +178,9 @@ export function ReportLostPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Primary Colour *</label>
+              <label htmlFor="lost-colour" className="block text-xs font-semibold text-slate-700">Primary Colour *</label>
               <input
+                id="lost-colour"
                 type="text"
                 required
                 value={form.colour}
@@ -179,8 +190,9 @@ export function ReportLostPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Brand (Optional)</label>
+              <label htmlFor="lost-brand" className="block text-xs font-semibold text-slate-700">Brand (Optional)</label>
               <input
+                id="lost-brand"
                 type="text"
                 value={form.brand}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
@@ -189,8 +201,9 @@ export function ReportLostPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Contact Preference</label>
+              <label htmlFor="lost-contact-pref" className="block text-xs font-semibold text-slate-700">Contact Preference</label>
               <select
+                id="lost-contact-pref"
                 value={form.contact_preference}
                 onChange={(e) => setForm({ ...form, contact_preference: e.target.value })}
                 className="input-field mt-1"
@@ -203,8 +216,9 @@ export function ReportLostPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Lost Date *</label>
+              <label htmlFor="lost-date" className="block text-xs font-semibold text-slate-700">Lost Date *</label>
               <input
+                id="lost-date"
                 type="date"
                 required
                 value={form.lost_date}
@@ -213,8 +227,9 @@ export function ReportLostPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Approximate Lost Time *</label>
+              <label htmlFor="lost-time" className="block text-xs font-semibold text-slate-700">Approximate Lost Time *</label>
               <input
+                id="lost-time"
                 type="time"
                 required
                 value={form.lost_time}
@@ -226,8 +241,9 @@ export function ReportLostPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Lost Location *</label>
+              <label htmlFor="lost-location" className="block text-xs font-semibold text-slate-700">Lost Location *</label>
               <input
+                id="lost-location"
                 type="text"
                 required
                 value={form.lost_location}
@@ -237,8 +253,9 @@ export function ReportLostPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">City *</label>
+              <label htmlFor="lost-city" className="block text-xs font-semibold text-slate-700">City *</label>
               <input
+                id="lost-city"
                 type="text"
                 required
                 value={form.city}
@@ -248,8 +265,9 @@ export function ReportLostPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Organization (Optional)</label>
+              <label htmlFor="lost-org" className="block text-xs font-semibold text-slate-700">Organization (Optional)</label>
               <select
+                id="lost-org"
                 value={form.organization_id}
                 onChange={(e) => setForm({ ...form, organization_id: e.target.value })}
                 className="input-field mt-1"
@@ -263,8 +281,9 @@ export function ReportLostPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Additional Identifying Features</label>
+            <label htmlFor="lost-features" className="block text-xs font-semibold text-slate-700">Additional Identifying Features</label>
             <input
+              id="lost-features"
               type="text"
               value={form.distinctive_features}
               onChange={(e) => setForm({ ...form, distinctive_features: e.target.value })}
@@ -274,30 +293,42 @@ export function ReportLostPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Upload Item Photographs (Up to 5)</label>
-            <label className="mt-1 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-500">
-              <UploadCloud className="h-8 w-8 text-blue-600" />
+            <label htmlFor="lost-images" className="block text-xs font-semibold text-slate-700">Upload Item Photographs (Up to 5)</label>
+            <label
+              htmlFor="lost-images"
+              className="mt-1 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-blue-500"
+            >
+              <UploadCloud className="h-8 w-8 text-blue-600" aria-hidden="true" />
               <span className="mt-2 text-xs font-semibold text-slate-700">
                 {files.length > 0 ? `${files.length} image(s) selected` : "Click to upload JPEG, PNG, or WEBP"}
               </span>
-              <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} className="hidden" />
+              <input
+                id="lost-images"
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleImageChange}
+                className="sr-only"
+              />
             </label>
 
             {analyzingPreview && (
-              <p className="mt-2 text-xs text-blue-600 font-medium">AI Image Intelligence analyzing photo...</p>
+              <p className="mt-2 text-xs text-blue-600 font-medium" role="status">
+                AI Image Intelligence analyzing photo...
+              </p>
             )}
 
             {aiPreview && (
               <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5 text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-violet-900">
-                  <Sparkles className="h-4 w-4 text-violet-600" />
+                  <Sparkles className="h-4 w-4 text-violet-600" aria-hidden="true" />
                   AI Image Extraction ({aiPreview.analysis_source})
                 </div>
                 <div className="mt-1.5 grid gap-1 text-violet-800 sm:grid-cols-2">
                   <span>Primary Colour: <strong>{aiPreview.primary_color}</strong></span>
                   <span>Shape: <strong>{aiPreview.shape}</strong></span>
                   {aiPreview.brand_or_logo && <span>Brand: <strong>{aiPreview.brand_or_logo}</strong></span>}
-                  {aiPreview.distinctive_characteristics?.length > 0 && (
+                  {aiPreview.distinctive_characteristics && aiPreview.distinctive_characteristics.length > 0 && (
                     <span className="sm:col-span-2">
                       Cues: {aiPreview.distinctive_characteristics.join(", ")}
                     </span>
@@ -308,7 +339,7 @@ export function ReportLostPage() {
           </div>
 
           <button type="submit" disabled={submitting} className="btn-primary w-full py-3">
-            <Camera className="h-4 w-4" />
+            <Camera className="h-4 w-4" aria-hidden="true" />
             {submitting ? "Submitting & Running AI Match Engine..." : "Submit Lost Item Report"}
           </button>
         </form>

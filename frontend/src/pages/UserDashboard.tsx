@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { MatchDetailModal } from "../components/MatchDetailModal";
 import { RecoveryTrackerModal } from "../components/RecoveryTrackerModal";
+import { EmptyState, KpiCard, StatusBadge } from "../components/UiPrimitives";
 import { VerificationModal } from "../components/VerificationModal";
 import { useAuth } from "../context/AuthContext";
 import { api, getImageUrl } from "../services/api";
@@ -101,11 +102,11 @@ export function UserDashboard() {
         </div>
         <div className="flex gap-2.5">
           <Link to="/report-lost" className="btn-primary text-xs">
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Report Lost
           </Link>
           <Link to="/report-found" className="btn-secondary text-xs">
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Report Found
           </Link>
         </div>
@@ -113,25 +114,15 @@ export function UserDashboard() {
 
       {/* KPI Cards */}
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {[
-          { label: "My Lost Reports", val: lostItems.length, icon: Package },
-          { label: "My Found Reports", val: foundItems.length, icon: SearchCheck },
-          { label: "AI Potential Matches", val: matches.length, icon: Sparkles },
-          { label: "Pending Verifications", val: pendingVerifCount, icon: ShieldCheck },
-          { label: "Recovered Items", val: recoveredCount, icon: CheckCircle2 },
-        ].map((kpi) => (
-          <div key={kpi.label} className="card-surface p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">{kpi.label}</span>
-              <kpi.icon className="h-4 w-4 text-blue-600" />
-            </div>
-            <div className="mt-2 text-2xl font-extrabold text-navy-900">{kpi.val}</div>
-          </div>
-        ))}
+        <KpiCard label="My Lost Reports" value={lostItems.length} icon={Package} />
+        <KpiCard label="My Found Reports" value={foundItems.length} icon={SearchCheck} />
+        <KpiCard label="AI Potential Matches" value={matches.length} icon={Sparkles} />
+        <KpiCard label="Pending Verifications" value={pendingVerifCount} icon={ShieldCheck} />
+        <KpiCard label="Recovered Items" value={recoveredCount} icon={CheckCircle2} valueClassName="text-emerald-700" />
       </div>
 
       {/* Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <div role="tablist" aria-label="User dashboard sections" className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
           { id: "matches", label: `Potential Matches (${matches.length})` },
           { id: "lost", label: `My Lost Items (${lostItems.length})` },
@@ -143,6 +134,8 @@ export function UserDashboard() {
           <button
             key={t.id}
             type="button"
+            role="tab"
+            aria-selected={tab === t.id}
             onClick={() => setTab(t.id as Tab)}
             className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
               tab === t.id
@@ -156,19 +149,17 @@ export function UserDashboard() {
       </div>
 
       {loading ? (
-        <div className="mt-6 space-y-3">
+        <div className="mt-6 space-y-3" role="status" aria-label="Loading dashboard data">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-200/70" />
           ))}
         </div>
       ) : (
-        <div className="mt-6">
+        <div className="mt-6" role="tabpanel">
           {tab === "matches" && (
             <div className="space-y-4">
               {matches.length === 0 ? (
-                <div className="card-surface p-10 text-center text-sm text-slate-500">
-                  No AI matches identified yet. Submit a lost or found item report to trigger automatic matching.
-                </div>
+                <EmptyState message="No AI matches identified yet. Submit a lost or found item report to trigger automatic matching." />
               ) : (
                 matches.map((m) => (
                   <div key={m.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
@@ -182,14 +173,12 @@ export function UserDashboard() {
                       )}
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                            {m.overall_score.toFixed(1)}% · {m.confidence_tier}
-                          </span>
+                          <StatusBadge label={`${m.overall_score.toFixed(1)}% · ${m.confidence_tier}`} tone="blue" />
                           <span className="text-xs text-slate-400 uppercase">{m.status}</span>
                         </div>
-                        <h3 className="mt-1 font-bold text-navy-900">
+                        <h2 className="mt-1 font-bold text-navy-900">
                           {m.lost_item.item_name} ↔ {m.found_item.item_name}
-                        </h3>
+                        </h2>
                         <p className="text-xs text-slate-500">
                           Found near {m.found_item.found_location} · Lost near {m.lost_item.lost_location}
                         </p>
@@ -218,19 +207,17 @@ export function UserDashboard() {
           {tab === "lost" && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {lostItems.length === 0 ? (
-                <div className="card-surface p-10 text-center text-sm text-slate-500 sm:col-span-3">
-                  You haven&apos;t reported any lost items yet.
+                <div className="sm:col-span-3">
+                  <EmptyState message="You haven't reported any lost items yet." />
                 </div>
               ) : (
                 lostItems.map((item) => (
                   <div key={item.id} className="card-surface p-5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-mono text-slate-400">{item.report_code}</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold uppercase text-slate-700">
-                        {item.status}
-                      </span>
+                      <StatusBadge label={item.status.toUpperCase()} tone="slate" />
                     </div>
-                    <h3 className="mt-2 font-bold text-navy-900">{item.item_name}</h3>
+                    <h2 className="mt-2 font-bold text-navy-900">{item.item_name}</h2>
                     <p className="mt-1 text-xs text-slate-600 line-clamp-2">{item.description}</p>
                     <p className="mt-2 text-xs text-slate-500">Location: {item.lost_location}, {item.city}</p>
                     <div className="mt-4 flex justify-end">
@@ -239,7 +226,7 @@ export function UserDashboard() {
                         onClick={() => handleDeleteLost(item.id)}
                         className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Delete
                       </button>
                     </div>
@@ -252,19 +239,17 @@ export function UserDashboard() {
           {tab === "found" && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {foundItems.length === 0 ? (
-                <div className="card-surface p-10 text-center text-sm text-slate-500 sm:col-span-3">
-                  You haven&apos;t reported any found items yet.
+                <div className="sm:col-span-3">
+                  <EmptyState message="You haven't reported any found items yet." />
                 </div>
               ) : (
                 foundItems.map((item) => (
                   <div key={item.id} className="card-surface p-5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-mono text-slate-400">{item.report_code}</span>
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold uppercase text-emerald-700">
-                        {item.status}
-                      </span>
+                      <StatusBadge label={item.status.toUpperCase()} tone="emerald" />
                     </div>
-                    <h3 className="mt-2 font-bold text-navy-900">{item.item_name}</h3>
+                    <h2 className="mt-2 font-bold text-navy-900">{item.item_name}</h2>
                     <p className="mt-1 text-xs text-slate-600 line-clamp-2">{item.description}</p>
                     <p className="mt-2 text-xs text-slate-500">Storage: {item.storage_location}</p>
                     <div className="mt-4 flex justify-end">
@@ -273,7 +258,7 @@ export function UserDashboard() {
                         onClick={() => handleDeleteFound(item.id)}
                         className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Delete
                       </button>
                     </div>
@@ -286,16 +271,21 @@ export function UserDashboard() {
           {tab === "verifications" && (
             <div className="space-y-3">
               {verifications.length === 0 ? (
-                <div className="card-surface p-10 text-center text-sm text-slate-500">
-                  No ownership verification requests yet.
-                </div>
+                <EmptyState message="No ownership verification requests yet." />
               ) : (
                 verifications.map((v) => (
                   <div key={v.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
                     <div>
-                      <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                        {v.verification_status}
-                      </span>
+                      <StatusBadge
+                        label={v.verification_status}
+                        tone={
+                          v.verification_status === "Verification Successful"
+                            ? "emerald"
+                            : v.verification_status === "Verification Failed"
+                            ? "red"
+                            : "blue"
+                        }
+                      />
                       <p className="mt-1.5 text-xs text-slate-600">
                         Attempts: {v.attempts}/{v.max_attempts}
                         {v.confidence_score != null && ` · Confidence: ${v.confidence_score.toFixed(1)}%`}
@@ -320,26 +310,22 @@ export function UserDashboard() {
           {tab === "recovery" && (
             <div className="space-y-3">
               {recoveries.length === 0 ? (
-                <div className="card-surface p-10 text-center text-sm text-slate-500">
-                  No active recovery cases yet.
-                </div>
+                <EmptyState message="No active recovery cases yet." />
               ) : (
                 recoveries.map((r) => (
                   <div key={r.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-bold text-blue-700">{r.case_code}</span>
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                          {r.recovery_status}
-                        </span>
+                        <StatusBadge label={r.recovery_status} tone="emerald" />
                       </div>
-                      <h3 className="mt-1 font-bold text-navy-900">{r.item_name}</h3>
+                      <h2 className="mt-1 font-bold text-navy-900">{r.item_name}</h2>
                       <p className="text-xs text-slate-500">
                         Handover: {r.handover_location || "TBD"} · Agent: {r.assigned_agent_name}
                       </p>
                     </div>
                     <button type="button" onClick={() => setActiveRecovery(r)} className="btn-primary text-xs">
-                      <Truck className="h-4 w-4" />
+                      <Truck className="h-4 w-4" aria-hidden="true" />
                       Track &amp; Coordinate
                     </button>
                   </div>
@@ -351,14 +337,14 @@ export function UserDashboard() {
           {tab === "notifications" && (
             <div className="card-surface divide-y divide-slate-100">
               {notifications.length === 0 ? (
-                <div className="p-10 text-center text-sm text-slate-500">No notifications yet.</div>
+                <EmptyState message="No notifications yet." />
               ) : (
                 notifications.map((n) => (
                   <div key={n.id} className="flex items-start justify-between gap-4 p-4">
                     <div className="flex items-start gap-3">
-                      <Bell className={`mt-0.5 h-4 w-4 ${n.is_read ? "text-slate-400" : "text-blue-600"}`} />
+                      <Bell className={`mt-0.5 h-4 w-4 ${n.is_read ? "text-slate-400" : "text-blue-600"}`} aria-hidden="true" />
                       <div>
-                        <h4 className="text-sm font-semibold text-navy-900">{n.title}</h4>
+                        <h3 className="text-sm font-semibold text-navy-900">{n.title}</h3>
                         <p className="text-xs text-slate-600">{n.message}</p>
                         <span className="text-[11px] text-slate-400">{new Date(n.created_at).toLocaleString()}</span>
                       </div>

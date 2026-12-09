@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Truck } from "lucide-react";
 import { RecoveryTrackerModal } from "../components/RecoveryTrackerModal";
+import { EmptyState, KpiCard, StatusBadge } from "../components/UiPrimitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
 import type { RecoveryCase } from "../types";
@@ -37,34 +38,24 @@ export function RecoveryAgentDashboard() {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:w-96">
-        <div className="card-surface p-4">
-          <span className="text-xs text-slate-500">Active Cases</span>
-          <div className="mt-1 text-2xl font-extrabold text-navy-900">{activeCount}</div>
-        </div>
-        <div className="card-surface p-4">
-          <span className="text-xs text-slate-500">Confirmed Returns</span>
-          <div className="mt-1 text-2xl font-extrabold text-emerald-700">{closedCount}</div>
-        </div>
+        <KpiCard label="Active Cases" value={activeCount} icon={Truck} />
+        <KpiCard label="Confirmed Returns" value={closedCount} icon={CheckCircle2} valueClassName="text-emerald-700" />
       </div>
 
       <div className="mt-6 space-y-4">
         {loading ? (
-          <div className="h-32 animate-pulse rounded-2xl bg-slate-200/70" />
+          <div className="h-32 animate-pulse rounded-2xl bg-slate-200/70" role="status" aria-label="Loading cases" />
         ) : cases.length === 0 ? (
-          <div className="card-surface p-10 text-center text-sm text-slate-500">
-            No recovery cases assigned yet.
-          </div>
+          <EmptyState message="No recovery cases assigned yet." />
         ) : (
           cases.map((c) => (
             <div key={c.id} className="card-surface flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-bold text-blue-700">{c.case_code}</span>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-800">
-                    {c.recovery_status}
-                  </span>
+                  <StatusBadge label={c.recovery_status} tone={c.recovery_status === "Case Closed" ? "emerald" : "blue"} />
                 </div>
-                <h3 className="mt-1 text-base font-bold text-navy-900">{c.item_name}</h3>
+                <h2 className="mt-1 text-base font-bold text-navy-900">{c.item_name}</h2>
                 <p className="text-xs text-slate-600">
                   Claimant: {c.claimant_name} · Finder: {c.finder_name}
                 </p>
@@ -73,7 +64,11 @@ export function RecoveryAgentDashboard() {
                 </p>
               </div>
               <button type="button" onClick={() => setActiveCase(c)} className="btn-primary text-xs">
-                {c.recovery_status === "Case Closed" ? <CheckCircle2 className="h-4 w-4" /> : <Truck className="h-4 w-4" />}
+                {c.recovery_status === "Case Closed" ? (
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Truck className="h-4 w-4" aria-hidden="true" />
+                )}
                 Coordinate Handover
               </button>
             </div>

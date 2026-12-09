@@ -47,3 +47,12 @@ def client():
         os.remove(_db_path)
     except OSError:
         pass
+
+
+@pytest.fixture()
+def db_session():
+    session = TestingSessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()

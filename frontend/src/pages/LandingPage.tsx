@@ -253,13 +253,19 @@ export function LandingPage() {
               <div key={item.q} className="rounded-2xl border border-slate-200 bg-slate-50/50">
                 <button
                   type="button"
+                  aria-expanded={openFaq === idx}
+                  aria-controls={`faq-panel-${idx}`}
                   onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
                   className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-navy-900"
                 >
                   {item.q}
-                  <ChevronDown className={`h-4 w-4 transition ${openFaq === idx ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`h-4 w-4 transition ${openFaq === idx ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
-                {openFaq === idx && <div className="px-5 pb-4 text-sm text-slate-600">{item.a}</div>}
+                {openFaq === idx && (
+                  <div id={`faq-panel-${idx}`} className="px-5 pb-4 text-sm text-slate-600">
+                    {item.a}
+                  </div>
+                )}
               </div>
             ))}
           </div>

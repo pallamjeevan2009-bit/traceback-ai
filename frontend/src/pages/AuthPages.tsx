@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck, KeyRound, Mail, UserCheck } from "lucide-react";
+import { AlertBanner } from "../components/UiPrimitives";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
 import type { Organization, UserRole } from "../types";
+import { getErrorMessage } from "../utils/errors";
+
+function routeByRole(role: UserRole): string {
+  if (role === "admin") return "/admin";
+  if (role === "org_manager") return "/organization";
+  if (role === "recovery_agent") return "/recovery-agent";
+  return "/dashboard";
+}
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -13,13 +22,6 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const routeByRole = (role: UserRole) => {
-    if (role === "admin") return "/admin";
-    if (role === "org_manager") return "/organization";
-    if (role === "recovery_agent") return "/recovery-agent";
-    return "/dashboard";
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -27,8 +29,8 @@ export function LoginPage() {
     try {
       const user = await login(email, password);
       navigate(routeByRole(user.role));
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Invalid email or password.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Invalid email or password."));
     } finally {
       setLoading(false);
     }
@@ -44,24 +46,28 @@ export function LoginPage() {
       <div className="card-surface p-8">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 text-white">
-            <ShieldCheck className="h-6 w-6" />
+            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="mt-4 text-2xl font-bold text-navy-900">Sign in to TraceBack AI</h1>
           <p className="mt-1 text-sm text-slate-500">Access your reports, AI matches, and recovery tracking</p>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-            {error}
+          <div className="mt-4">
+            <AlertBanner message={error} variant="error" />
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Email Address</label>
+            <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700">
+              Email Address
+            </label>
             <input
+              id="login-email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@university.edu"
@@ -69,10 +75,14 @@ export function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Password</label>
+            <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
+              Password
+            </label>
             <input
+              id="login-password"
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -157,12 +167,9 @@ export function RegisterPage() {
         organization_id: form.organization_id || null,
         organization_name: form.organization_name || null,
       });
-      if (user.role === "admin") navigate("/admin");
-      else if (user.role === "org_manager") navigate("/organization");
-      else if (user.role === "recovery_agent") navigate("/recovery-agent");
-      else navigate("/dashboard");
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Registration failed.");
+      navigate(routeByRole(user.role));
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Registration failed."));
     } finally {
       setLoading(false);
     }
@@ -175,17 +182,21 @@ export function RegisterPage() {
         <p className="mt-1 text-sm text-slate-500">Join the AI-powered lost &amp; found recovery network</p>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-            {error}
+          <div className="mt-4">
+            <AlertBanner message={error} variant="error" />
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Full Name *</label>
+            <label htmlFor="reg-fullname" className="block text-xs font-semibold text-slate-700">
+              Full Name *
+            </label>
             <input
+              id="reg-fullname"
               type="text"
               required
+              autoComplete="name"
               value={form.full_name}
               onChange={(e) => setForm({ ...form, full_name: e.target.value })}
               className="input-field mt-1"
@@ -194,10 +205,14 @@ export function RegisterPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Email Address *</label>
+              <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-700">
+                Email Address *
+              </label>
               <input
+                id="reg-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 className="input-field mt-1"
@@ -205,9 +220,13 @@ export function RegisterPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Phone Number (Optional)</label>
+              <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-700">
+                Phone Number (Optional)
+              </label>
               <input
+                id="reg-phone"
                 type="tel"
+                autoComplete="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 className="input-field mt-1"
@@ -218,8 +237,11 @@ export function RegisterPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Account Role *</label>
+              <label htmlFor="reg-role" className="block text-xs font-semibold text-slate-700">
+                Account Role *
+              </label>
               <select
+                id="reg-role"
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value })}
                 className="input-field mt-1"
@@ -230,8 +252,11 @@ export function RegisterPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Organization (Optional)</label>
+              <label htmlFor="reg-org" className="block text-xs font-semibold text-slate-700">
+                Organization (Optional)
+              </label>
               <select
+                id="reg-org"
                 value={form.organization_id}
                 onChange={(e) => setForm({ ...form, organization_id: e.target.value })}
                 className="input-field mt-1"
@@ -248,22 +273,30 @@ export function RegisterPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Password *</label>
+              <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700">
+                Password *
+              </label>
               <input
+                id="reg-password"
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 className="input-field mt-1"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">Confirm Password *</label>
+              <label htmlFor="reg-confirm" className="block text-xs font-semibold text-slate-700">
+                Confirm Password *
+              </label>
               <input
+                id="reg-confirm"
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={form.confirm_password}
                 onChange={(e) => setForm({ ...form, confirm_password: e.target.value })}
                 className="input-field mt-1"
@@ -296,22 +329,29 @@ export function ForgotPasswordPage() {
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await api.post("/api/auth/reset-password", { token, new_password: newPassword });
+      const res = await api.post<{ message: string }>("/api/auth/reset-password", {
+        token,
+        new_password: newPassword,
+      });
       setResetMsg(res.data.message);
-    } catch (err: any) {
-      setResetMsg(err.response?.data?.detail || "Reset failed.");
+    } catch (err: unknown) {
+      setResetMsg(getErrorMessage(err, "Reset failed."));
     }
   };
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 space-y-6">
       <div className="card-surface p-7">
-        <div className="flex items-center gap-2 text-navy-900 font-bold text-lg">
-          <KeyRound className="h-5 w-5 text-blue-600" />
+        <h1 className="flex items-center gap-2 text-navy-900 font-bold text-lg">
+          <KeyRound className="h-5 w-5 text-blue-600" aria-hidden="true" />
           Forgot &amp; Reset Password
-        </div>
+        </h1>
         <form onSubmit={handleForgot} className="mt-4 space-y-3">
+          <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700">
+            Account Email
+          </label>
           <input
+            id="forgot-email"
             type="email"
             required
             value={email}
@@ -323,7 +363,7 @@ export function ForgotPasswordPage() {
             Send Reset Instructions
           </button>
           {sent && (
-            <p className="text-xs text-emerald-700 font-medium">
+            <p className="text-xs text-emerald-700 font-medium" role="status">
               If an account exists, a reset token has been dispatched (check server email outbox in dev mode).
             </p>
           )}
@@ -331,7 +371,11 @@ export function ForgotPasswordPage() {
 
         <form onSubmit={handleReset} className="mt-6 border-t border-slate-100 pt-5 space-y-3">
           <p className="text-xs font-semibold text-slate-700">Already have a reset token?</p>
+          <label htmlFor="reset-token" className="sr-only">
+            Reset Token
+          </label>
           <input
+            id="reset-token"
             type="text"
             required
             value={token}
@@ -339,7 +383,11 @@ export function ForgotPasswordPage() {
             placeholder="Paste reset token"
             className="input-field"
           />
+          <label htmlFor="reset-new-password" className="sr-only">
+            New Password
+          </label>
           <input
+            id="reset-new-password"
             type="password"
             required
             minLength={8}
@@ -351,7 +399,11 @@ export function ForgotPasswordPage() {
           <button type="submit" className="btn-secondary w-full">
             Reset Password
           </button>
-          {resetMsg && <p className="text-xs font-medium text-blue-700">{resetMsg}</p>}
+          {resetMsg && (
+            <p className="text-xs font-medium text-blue-700" role="status">
+              {resetMsg}
+            </p>
+          )}
         </form>
       </div>
     </div>
@@ -378,13 +430,13 @@ export function ProfilePage() {
       await api.post("/api/auth/verify-email", { token: verifyToken });
       await refreshUser();
       setStatusMsg("Email verified!");
-    } catch (err: any) {
-      setStatusMsg(err.response?.data?.detail || "Invalid verification token.");
+    } catch (err: unknown) {
+      setStatusMsg(getErrorMessage(err, "Invalid verification token."));
     }
   };
 
   const requestDeletion = async () => {
-    const res = await api.post("/api/auth/request-deletion");
+    const res = await api.post<{ message: string }>("/api/auth/request-deletion");
     await refreshUser();
     setStatusMsg(res.data.message);
   };
@@ -393,28 +445,52 @@ export function ProfilePage() {
     <div className="mx-auto max-w-2xl px-4 py-10 space-y-6">
       <div className="card-surface p-7">
         <div className="flex items-center gap-2.5">
-          <UserCheck className="h-5 w-5 text-blue-600" />
+          <UserCheck className="h-5 w-5 text-blue-600" aria-hidden="true" />
           <h1 className="text-xl font-bold text-navy-900">Profile &amp; Privacy Settings</h1>
         </div>
 
         {statusMsg && (
-          <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-medium text-blue-800">
-            {statusMsg}
+          <div className="mt-4">
+            <AlertBanner message={statusMsg} variant="info" />
           </div>
         )}
 
         <form onSubmit={saveProfile} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Full Name</label>
-            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="input-field mt-1" />
+            <label htmlFor="profile-name" className="block text-xs font-semibold text-slate-700">
+              Full Name
+            </label>
+            <input
+              id="profile-name"
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="input-field mt-1"
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Email</label>
-            <input type="text" disabled value={user?.email || ""} className="input-field mt-1 bg-slate-100" />
+            <label htmlFor="profile-email" className="block text-xs font-semibold text-slate-700">
+              Email
+            </label>
+            <input
+              id="profile-email"
+              type="text"
+              disabled
+              value={user?.email || ""}
+              className="input-field mt-1 bg-slate-100"
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Phone</label>
-            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="input-field mt-1" />
+            <label htmlFor="profile-phone" className="block text-xs font-semibold text-slate-700">
+              Phone
+            </label>
+            <input
+              id="profile-phone"
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="input-field mt-1"
+            />
           </div>
           <button type="submit" className="btn-primary">
             Save Changes
@@ -424,11 +500,15 @@ export function ProfilePage() {
         {!user?.email_verified && (
           <form onSubmit={verifyEmail} className="mt-6 border-t border-slate-100 pt-5 space-y-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700">
-              <Mail className="h-4 w-4" />
+              <Mail className="h-4 w-4" aria-hidden="true" />
               Email not verified yet
             </div>
             <div className="flex gap-2">
+              <label htmlFor="verify-email-code" className="sr-only">
+                Email verification code
+              </label>
               <input
+                id="verify-email-code"
                 type="text"
                 value={verifyToken}
                 onChange={(e) => setVerifyToken(e.target.value)}
@@ -442,7 +522,7 @@ export function ProfilePage() {
           </form>
         )}
 
-        <div className="mt-8 border-t border-slate-100 pt-5 flex items-center justify-between">
+        <div className="mt-8 border-t border-slate-100 pt-5 flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-slate-900">Data Privacy &amp; Account Deletion</p>
             <p className="text-xs text-slate-500">Request removal of your personal information subject to retention checks.</p>
@@ -451,7 +531,7 @@ export function ProfilePage() {
             type="button"
             disabled={user?.deletion_requested}
             onClick={requestDeletion}
-            className="btn-secondary text-red-600 hover:bg-red-50 text-xs"
+            className="btn-secondary text-red-600 hover:bg-red-50 text-xs shrink-0"
           >
             {user?.deletion_requested ? "Deletion Requested" : "Request Deletion"}
           </button>
